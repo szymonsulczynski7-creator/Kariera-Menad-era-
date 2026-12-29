@@ -1,0 +1,6 @@
+{
+  "name": "Ławka trenerska: kariera menedżera",
+  "description": "Symulator kariery menedżera piłkarskiego z 15 europejskimi ligami, taktyką na żywo, rynkiem transferowym i akademią juniorów.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

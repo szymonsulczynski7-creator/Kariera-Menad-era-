@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Barlow", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --color-pitch-bg: #0a0d12;
+  --color-pitch-panel: #131822;
+  --color-pitch-elevated: #1a2130;
+  --color-pitch-input: #1e2636;
+  --color-pitch-border: rgba(255, 255, 255, 0.09);
+  --color-pitch-accent: #a3e635;
+  --color-pitch-emerald: #10b981;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  }
+
+  html,
+  body,
+  #root {
+    margin: 0;
+    background-color: #0a0d12;
+    color: #f4f7f5;
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse 85% 42% at 50% -12%, rgba(163, 230, 53, 0.09), transparent 70%),
+      radial-gradient(ellipse 65% 35% at 88% 8%, rgba(16, 185, 129, 0.07), transparent 65%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.015em;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type="range"] {
+    accent-color: #a3e635;
+  }
+}
+
+/* Prevent automatic Safari zoom on iPhone when tapping text/search/number/select inputs */
+@media (hover: none), (pointer: coarse), (max-width: 1024px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-sheet-safe {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* FC 27 Glass Surface & Tactile Tile Micro-interactions */
+.fc-card {
+  background-color: rgba(19, 24, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(12px);
+}
+
+.fc-tile {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.fc-tile:hover {
+  transform: translateY(-2px) scale(1.008);
+  border-color: rgba(163, 230, 53, 0.45);
+}
+
+.fc-tile:active {
+  transform: scale(0.985);
+}
+
+/* Compositor-only screen & card entrances */
+@keyframes fc-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fc-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fc-sheet-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fc-goal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translate3d(0, 14px, 0);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  22% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes fc-bar-grow {
+  from {
+    transform: scaleX(0.15);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.fc-view-enter {
+  animation: fc-enter-up 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fc-fade-enter {
+  animation: fc-fade-in 180ms ease-out both;
+}
+
+.fc-sheet-enter {
+  animation: fc-sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fc-goal-banner {
+  animation: fc-goal-pop 2000ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-bar-fill {
+  transform-origin: left center;
+  animation: fc-bar-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-view-enter,
+  .fc-fade-enter,
+  .fc-sheet-enter,
+  .fc-goal-banner,
+  .fc-bar-fill {
+    animation: none !important;
+  }
+  .fc-tile:hover,
+  .fc-tile:active {
+    transform: none !important;
+  }
+}
