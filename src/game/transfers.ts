@@ -41,8 +41,15 @@ export function seedMarketMetadata(squads: Record<string, Player[]>, userClubId?
   Object.entries(squads).forEach(([cid, list]) => {
     list.forEach((p) => {
       if (p.contractYears === undefined) {
-        const mod = (p.id * 7 + p.a) % 10;
-        p.contractYears = mod === 0 ? 1 : mod <= 3 ? 2 : mod <= 7 ? 3 : 4;
+        const mod = (Math.abs(p.id) * 7 + p.a) % 10;
+        if (p.o >= 84 && p.a <= 31) {
+          // Stars / world-class players never start with expiring 1-year deals
+          p.contractYears = mod <= 2 ? 3 : mod <= 6 ? 4 : 5;
+        } else if (p.o >= 78 && p.a <= 29) {
+          p.contractYears = mod <= 2 ? 2 : mod <= 6 ? 3 : 4;
+        } else {
+          p.contractYears = mod === 0 ? 1 : mod <= 3 ? 2 : mod <= 7 ? 3 : 4;
+        }
       }
       if (p.releaseClause === undefined) {
         const val = playerValue(p);
@@ -131,12 +138,12 @@ export function evaluateBuyOffer(
 
   if (
     offer.dealType === 'permanent' &&
-    (target.contractYears ?? 3) <= 1 &&
+    (target.contractYears ?? 3) <= 0 &&
     offer.upfront === 0
   ) {
     return {
       accepted: true,
-      message: `Wygasający kontrakt (do 6 mies.): możesz podpisać ${target.n} za 0 € bez opłaty dla klubu!`,
+      message: `Wygasły kontrakt (Bosman): możesz podpisać ${target.n} za 0 € bez opłaty dla klubu!`,
     };
   }
 

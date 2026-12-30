@@ -268,8 +268,9 @@ export function processAIContractRenewals(
     squad.forEach((p) => {
       if (mode === 'midseason') {
         // In mid-season, AI proactively locks down expiring key/young stars (~45% chance per key player)
-        if ((p.contractYears ?? 3) <= 1 && (coreIds.has(p.id) || (p.a <= 23 && p.pot >= club.ovr - 1))) {
-          const chance = p.o >= club.ovr + 1 ? 0.58 : p.a <= 24 ? 0.48 : 0.32;
+        if ((p.contractYears ?? 3) <= 1 && (coreIds.has(p.id) || (p.a <= 23 && p.pot >= club.ovr - 1) || p.o >= 84)) {
+          const isSuperstar = p.o >= 84 && p.a <= 31;
+          const chance = isSuperstar ? 0.85 : p.o >= club.ovr + 1 ? 0.58 : p.a <= 24 ? 0.48 : 0.32;
           if (Math.random() < chance) {
             const newYears = p.a <= 24 ? rnd(3, 5) : p.a <= 29 ? rnd(2, 4) : rnd(1, 2);
             const newWage = Math.max(
@@ -313,17 +314,20 @@ export function processAIContractRenewals(
       const isOldSurplus = p.a >= 31 && p.o <= club.ovr - 2;
       const minSquadSafe = kept.length + (squad.length - kept.length - 1) <= 17;
 
-      const renewProb = minSquadSafe
-        ? 0.96
-        : isCore
-          ? p.a >= 33
-            ? 0.68
-            : 0.88
-          : isProspect
-            ? 0.84
-            : isOldSurplus
-              ? 0.25
-              : 0.56;
+      const isSuperstar = p.o >= 84 && p.a <= 31;
+      const renewProb = isSuperstar
+        ? 0.98
+        : minSquadSafe
+          ? 0.96
+          : isCore
+            ? p.a >= 33
+              ? 0.68
+              : 0.88
+            : isProspect
+              ? 0.84
+              : isOldSurplus
+                ? 0.25
+                : 0.56;
 
       if (Math.random() < renewProb) {
         const newYears = p.a <= 23 ? rnd(3, 5) : p.a <= 28 ? rnd(2, 4) : p.a <= 31 ? rnd(1, 3) : rnd(1, 2);

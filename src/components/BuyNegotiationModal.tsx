@@ -48,7 +48,7 @@ export function BuyNegotiationModal({
 }: BuyNegotiationModalProps) {
   const isFree = sellerClubId === 'free';
   const isClause = !isFree && initialMode === 'clause' && Boolean(target.releaseClause);
-  const isExpiring = !isFree && initialMode === 'expiring' && (target.contractYears ?? 3) <= 1;
+  const isExpiring = !isFree && initialMode === 'expiring' && (target.contractYears ?? 3) <= 0;
   const skipClubStep = isFree || isClause || isExpiring;
   const baseAsking = isFree ? 0 : getClubAskPrice(target);
   const baseVal = playerValue(target);

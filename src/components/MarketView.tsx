@@ -258,7 +258,11 @@ function MarketPlayerCard({
             <span className="text-emerald-300 font-medium">Wolny transfer</span>
           ) : isExpiring ? (
             <span className="text-emerald-300 font-medium">
-              Wygasa kontrakt · wartość {formatMoney(marketVal)}
+              Wolny kontrakt (Bosman) · wart. {formatMoney(marketVal)}
+            </span>
+          ) : (p.contractYears ?? 3) === 1 ? (
+            <span className="text-amber-300 font-medium">
+              Ostatni rok kontraktu · ok. {formatMoney(askPrice)}
             </span>
           ) : hasClause ? (
             <span className="inline-flex items-center gap-1 text-sky-300">
@@ -663,7 +667,7 @@ export function MarketView({ state, onChange }: MarketViewProps) {
             [
               ['all', 'Wszystkie'],
               ['bargains', 'Okazje'],
-              ['expiring', 'Wygasające kontrakty (0 €)'],
+              ['expiring', 'Wygasające kontrakty'],
               ['clause', 'Klauzula wykupu'],
               ['u21', 'Młode talenty U-21'],
               ['shortlist', `Obserwowane (${shortlistIds.length})`],
@@ -720,7 +724,7 @@ export function MarketView({ state, onChange }: MarketViewProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {players.map(({ p, clubId }) => {
             const isFree = clubId === 'free';
-            const isExpiring = !isFree && (p.contractYears ?? 3) <= 1;
+            const isExpiring = !isFree && (p.contractYears ?? 3) <= 0;
             const hasClause = !isFree && Boolean(p.releaseClause && p.releaseClause > 0);
             const inShortlist = shortlistSet.has(p.id);
 
@@ -808,7 +812,7 @@ export function MarketView({ state, onChange }: MarketViewProps) {
                   onClick={() => {
                     const picked = previewTarget;
                     const exp =
-                      picked.clubId !== 'free' && (picked.player.contractYears ?? 3) <= 1;
+                      picked.clubId !== 'free' && (picked.player.contractYears ?? 3) <= 0;
                     setPreviewTarget(null);
                     setBannerMsg('');
                     setNegotiating({
@@ -820,7 +824,7 @@ export function MarketView({ state, onChange }: MarketViewProps) {
                 >
                   {previewTarget.clubId === 'free'
                     ? 'Zaproponuj kontrakt'
-                    : (previewTarget.player.contractYears ?? 3) <= 1
+                    : (previewTarget.player.contractYears ?? 3) <= 0
                       ? 'Podpisz za 0 €'
                       : 'Negocjuj transfer'}
                 </button>
