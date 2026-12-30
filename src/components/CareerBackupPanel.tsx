@@ -1,70 +1,95 @@
 import { useState, type ChangeEvent } from 'react';
-import { Check, Download, FileUp, ShieldCheck } from 'lucide-react';
-import { CLUBS, formatSeason } from '../game/data';
-import { upgradeState } from '../game/engine';
+import {
+  Check,
+  Copy,
+  Download,
+  FileUp,
+  LogOut,
+  Plus,
+  Save,
+  ShieldCheck,
+} from 'lucide-react';
+import { formatSeason } from '../game/data';
 import { getNation } from '../game/nations';
 import type { CareerState } from '../game/types';
+import {
+  findNextAvailableSlotId,
+  getActiveSlotId,
+  getAllSaveSlots,
+  importSaveFromJson,
+  MAX_SLOTS,
+  saveCareerState,
+  exportSaveSlotAsJson,
+} from '../game/saveManager';
 
 interface CareerBackupPanelProps {
   state: CareerState;
+  activeSlotId?: string;
   onImportCareer: (next: CareerState) => void;
   onError: (msg: string) => void;
-}
-
-function isValidCareerBackup(data: unknown): data is CareerState {
-  if (!data || typeof data !== 'object') return false;
-  const obj = data as Record<string, unknown>;
-  if (typeof obj.club !== 'string' || !obj.club) return false;
-  if (typeof obj.season !== 'number' || typeof obj.round !== 'number') return false;
-  if (!Array.isArray(obj.xi)) return false;
-  if (!obj.squads || typeof obj.squads !== 'object') return false;
-  const sq = (obj.squads as Record<string, unknown>)[obj.club];
-  if (!Array.isArray(sq) || sq.length === 0) return false;
-  if (!obj.table || typeof obj.table !== 'object') return false;
-  return true;
+  onQuitToMenu?: () => void;
 }
 
 export function CareerBackupPanel({
   state,
+  activeSlotId,
   onImportCareer,
   onError,
+  onQuitToMenu,
 }: CareerBackupPanelProps) {
+  const currentSlotId = activeSlotId || getActiveSlotId() || '1';
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [pendingImport, setPendingImport] = useState<{
-    state: CareerState;
-    label: string;
-  } | null>(null);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
+
+  const triggerToast = (msg: string) => {
+    setSuccessToast(msg);
+    window.setTimeout(() => setSuccessToast(null), 3500);
+  };
+
+  const handleManualSave = () => {
+    try {
+      const ok = saveCareerState(currentSlotId, state);
+      if (ok) {
+        triggerToast(`Zapisano pomyślnie w slocie ${currentSlotId}!`);
+      } else {
+        onError('Błąd podczas zapisywania gry.');
+      }
+    } catch {
+      onError('Nie udało się zapisać gry.');
+    }
+  };
+
+  const handleSaveAsNewSlot = () => {
+    try {
+      const nextId = findNextAvailableSlotId();
+      if (!nextId) {
+        onError(
+          `Osiągnięto limit ${MAX_SLOTS} slotów zapisu. Usuń stary zapis w Menu Głównym, aby utworzyć nowy.`
+        );
+        return;
+      }
+
+      const all = getAllSaveSlots();
+      const currentMeta = all.find((m) => m.id === currentSlotId);
+      const newLabel = `${currentMeta?.label || 'Kariera'} (Punkt kontrolny)`;
+
+      const ok = saveCareerState(nextId, state, newLabel);
+      if (ok) {
+        triggerToast(
+          `Utworzono dodatkowy punkt kontrolny w slocie ${nextId}: "${newLabel}"!`
+        );
+      } else {
+        onError('Błąd podczas tworzenia nowego slotu zapisu.');
+      }
+    } catch {
+      onError('Nie udało się utworzyć nowego slotu zapisu.');
+    }
+  };
 
   const handleExportJson = () => {
     try {
-      const serialized = localStorage.getItem('kariera3') || JSON.stringify(state);
-      const parsed = JSON.parse(serialized) as CareerState;
-      const pretty = JSON.stringify(parsed, null, 2);
-      const blob = new Blob([pretty], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-
-      const baseName =
-        state.mode === 'national' && state.intl
-          ? getNation(state.intl.nationCode).name
-          : CLUBS[state.club]?.name || state.club;
-      const safeSlug = baseName
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const seasonTag = formatSeason(state.season).replace('/', '-');
-      const fileName = `kariera3-${safeSlug || 'zapis'}-s${seasonTag}.json`;
-
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-
-      setStatusMsg(`Wyeksportowano kopię zapisu (${fileName}).`);
+      exportSaveSlotAsJson(currentSlotId);
+      triggerToast('Pobrano plik zapisu JSON.');
     } catch {
       onError('Nie udało się wyeksportować zapisu kariery do pliku JSON.');
     }
@@ -79,23 +104,13 @@ export function CareerBackupPanel({
     reader.onload = () => {
       try {
         const text = typeof reader.result === 'string' ? reader.result : '';
-        const parsed: unknown = JSON.parse(text);
-        if (!isValidCareerBackup(parsed)) {
-          onError('Wybrany plik nie jest prawidłowym zapisem kariery (kariera3 JSON).');
-          return;
+        const res = importSaveFromJson(text);
+        if (res.success && res.state) {
+          onImportCareer(res.state);
+          triggerToast(`Pomyślnie wczytano karierę z pliku JSON!`);
+        } else {
+          onError(res.error || 'Nie udało się wczytać pliku JSON.');
         }
-        const upgraded = upgradeState(parsed);
-        if (!upgraded) {
-          onError('Nie udało się odczytać stanu kariery z tego pliku JSON.');
-          return;
-        }
-        const label =
-          upgraded.mode === 'national' && upgraded.intl
-            ? `${getNation(upgraded.intl.nationCode).flag} ${getNation(upgraded.intl.nationCode).name} · Sezon ${formatSeason(upgraded.season)}`
-            : `${CLUBS[upgraded.club]?.name || upgraded.club} · Sezon ${formatSeason(upgraded.season)}`;
-
-        setPendingImport({ state: upgraded, label });
-        setStatusMsg(null);
       } catch {
         onError('Nie udało się odczytać pliku JSON. Sprawdź, czy plik nie jest uszkodzony.');
       }
@@ -107,28 +122,52 @@ export function CareerBackupPanel({
   };
 
   return (
-    <div className="space-y-2.5 pt-3 border-t border-white/10">
+    <div className="space-y-3 pt-3 border-t border-white/10">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-[#c7d1de] flex items-center gap-1.5">
           <ShieldCheck size={14} className="text-[#A3E635]" />
-          Ustawienia zapisu (kariera3)
+          Zarządzanie zapisem kariery
         </span>
-        <span className="text-[11px] text-[#7b8799]">Plik JSON</span>
+        <span className="px-2 py-0.5 rounded-full bg-[#A3E635]/15 text-[#A3E635] text-[10.5px] font-bold">
+          Aktywny Slot {currentSlotId}
+        </span>
       </div>
 
+      {/* Primary In-Game Save Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
           type="button"
-          onClick={handleExportJson}
-          className="h-11 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-[#f4f7f5] flex items-center justify-center gap-2 transition-colors"
+          onClick={handleManualSave}
+          className="h-11 px-3.5 rounded-xl bg-[#A3E635] hover:bg-[#b8f052] text-[#0A0D12] text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-colors"
         >
-          <Download size={14} className="text-[#A3E635] shrink-0" />
-          Eksportuj karierę (JSON)
+          <Save size={16} />
+          <span>Zapisz grę</span>
         </button>
 
-        <label className="h-11 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-[#f4f7f5] flex items-center justify-center gap-2 cursor-pointer transition-colors">
+        <button
+          type="button"
+          onClick={handleSaveAsNewSlot}
+          className="h-11 px-3.5 rounded-xl bg-[#131822] hover:bg-[#1b2434] border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-colors"
+        >
+          <Plus size={16} />
+          <span>Zapisz jako nowy slot</span>
+        </button>
+      </div>
+
+      {/* JSON Backup & Exit Actions */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button
+          type="button"
+          onClick={handleExportJson}
+          className="h-10 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-[#f4f7f5] flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <Download size={14} className="text-[#A3E635] shrink-0" />
+          <span>Eksport JSON</span>
+        </button>
+
+        <label className="h-10 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-[#f4f7f5] flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
           <FileUp size={14} className="text-sky-400 shrink-0" />
-          <span>Importuj karierę (JSON)</span>
+          <span>Import JSON</span>
           <input
             type="file"
             accept=".json,application/json"
@@ -136,41 +175,24 @@ export function CareerBackupPanel({
             className="sr-only"
           />
         </label>
+
+        {onQuitToMenu && (
+          <button
+            type="button"
+            onClick={onQuitToMenu}
+            className="h-10 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-semibold text-red-200 flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <LogOut size={14} className="text-red-400 shrink-0" />
+            <span>Menu Główne</span>
+          </button>
+        )}
       </div>
 
-      {pendingImport && (
-        <div className="rounded-xl bg-[#1a2230] border border-[#A3E635]/50 p-3 space-y-2">
-          <p className="text-xs text-[#f4f7f5] leading-snug">
-            Wykryto zapis: <b className="text-[#A3E635]">{pendingImport.label}</b>. Nadpisać bieżącą karierę?
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onImportCareer(pendingImport.state);
-                setStatusMsg(`Przywrócono karierę: ${pendingImport.label}`);
-                setPendingImport(null);
-              }}
-              className="flex-1 h-10 rounded-lg bg-[#A3E635] hover:bg-[#b8f052] text-[#0A0D12] text-xs font-bold"
-            >
-              Potwierdź import
-            </button>
-            <button
-              type="button"
-              onClick={() => setPendingImport(null)}
-              className="h-10 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-[#d5dde8] text-xs font-medium"
-            >
-              Anuluj
-            </button>
-          </div>
+      {successToast && (
+        <div className="rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/50 px-3.5 py-2.5 text-xs text-[#A3E635] font-bold flex items-center gap-2 shadow-md animate-fadeIn">
+          <Check size={15} className="shrink-0" />
+          <span>{successToast}</span>
         </div>
-      )}
-
-      {statusMsg && (
-        <p className="text-[11px] text-[#A3E635] flex items-center gap-1.5 leading-snug">
-          <Check size={12} className="shrink-0" />
-          <span>{statusMsg}</span>
-        </p>
       )}
     </div>
   );

@@ -219,10 +219,10 @@ export const TACKLE_LABELS: Record<TackleMode, { label: string; desc: string }> 
   },
 };
 
-export const getSlots = (form: FormKey): Position[] => [
-  'B',
-  ...(FORM_ROWS[form].replace(/,/g, '').split('') as Position[]),
-];
+export const getSlots = (form: FormKey): Position[] => {
+  const pattern = FORM_ROWS[form] || FORM_ROWS['4-3-3'] || 'OOOO,PPP,NNN';
+  return ['B', ...(pattern.replace(/,/g, '').split('') as Position[])];
+};
 
 export const ROLES: Record<Position, string[]> = {
   B: ['Bramkarz', 'Bramkarz-Libero'],

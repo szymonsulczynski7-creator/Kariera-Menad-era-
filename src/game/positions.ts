@@ -237,7 +237,8 @@ export function getSlotDetailedPosition(
     }
   }
 
-  const rows = FORM_ROWS[form].split(',');
+  const rowPattern = FORM_ROWS[form] || FORM_ROWS['4-3-3'] || 'OOOO,PPP,NNN';
+  const rows = rowPattern.split(',');
   let cur = 1;
   for (let ri = 0; ri < rows.length; ri++) {
     const row = rows[ri];

@@ -3,16 +3,27 @@ import { ClubSelect } from './ClubSelect';
 import { DataPacksSheet } from './DataPacksSheet';
 import { TitleMainHub } from './TitleMainHub';
 import type { CareerState } from '../game/types';
-import { upgradeState, createNewGame } from '../game/engine';
+import { createNewGame } from '../game/engine';
 import { createNationalCareer } from '../game/nations';
-import { CLUBS } from '../game/data';
+import {
+  MAX_SLOTS,
+  MANAGER_NAME_KEY,
+  deleteSaveSlot,
+  duplicateSaveSlot,
+  exportSaveSlotAsJson,
+  findNextAvailableSlotId,
+  getActiveSlotId,
+  getAllSaveSlots,
+  importSaveFromJson,
+  loadCareerState,
+  renameSaveSlot,
+  saveCareerState,
+  type SaveSlotMeta,
+} from '../game/saveManager';
 
 interface TitleScreenManagerProps {
   onStartGame: (state: CareerState, slotId?: string) => void;
 }
-
-const STORAGE_KEY = 'kariera3';
-const MANAGER_NAME_KEY = 'kariera_manager_name';
 
 export function TitleScreenManager({ onStartGame }: TitleScreenManagerProps) {
   const [showClubSelect, setShowClubSelect] = useState(false);
@@ -21,99 +32,93 @@ export function TitleScreenManager({ onStartGame }: TitleScreenManagerProps) {
     return localStorage.getItem(MANAGER_NAME_KEY) || 'Trener Pro';
   });
 
-  const [saves, setSaves] = useState<
-    Array<{
-      id: string;
-      label: string;
-      updatedAt: string;
-      club: string;
-      crest: string | null;
-      season: number;
-      round: number;
-    }>
-  >(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw) as CareerState;
-      return [
-        {
-          id: STORAGE_KEY,
-          label: 'Ostatni zapis',
-          updatedAt: new Date().toLocaleDateString('pl-PL', { hour: '2-digit', minute: '2-digit' }),
-          club: parsed.club,
-          crest: parsed.crest || null,
-          season: parsed.season,
-          round: parsed.round,
-        },
-      ];
-    } catch {
-      return [];
-    }
+  const [saves, setSaves] = useState<SaveSlotMeta[]>(() => {
+    return getAllSaveSlots();
   });
 
-  const activeSaveId = STORAGE_KEY;
+  const activeSaveId = getActiveSlotId();
+
+  const refreshSaves = () => {
+    setSaves(getAllSaveSlots());
+  };
 
   const handleUpdateManagerName = (name: string) => {
     setManagerName(name);
     localStorage.setItem(MANAGER_NAME_KEY, name);
   };
 
-  const handleLoadSave = (_id: string) => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = upgradeState(JSON.parse(raw) as CareerState);
-      if (parsed) onStartGame(parsed);
-    } catch {
-      // ignore
+  const handleLoadSave = (id: string) => {
+    const loaded = loadCareerState(id);
+    if (loaded) {
+      onStartGame(loaded, id);
+    } else {
+      alert('Nie udało się wczytać wybranego zapisu gry.');
     }
   };
 
-  const handleDeleteSave = (_id: string) => {
-    if (window.confirm('Czy na pewno chcesz usunąć ten zapis gry?')) {
-      localStorage.removeItem(STORAGE_KEY);
-      setSaves([]);
+  const handleDeleteSave = (id: string) => {
+    const target = saves.find((s) => s.id === id);
+    const label = target?.label || `Slot ${id}`;
+    if (window.confirm(`Czy na pewno chcesz bezpowrotnie usunąć zapis "${label}"?`)) {
+      deleteSaveSlot(id);
+      refreshSaves();
     }
   };
 
-  const handleExportSave = (_id: string) => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const blob = new Blob([raw], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lawka_trenerska_zapis_${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleDuplicateSave = (id: string) => {
+    const res = duplicateSaveSlot(id);
+    if (res.success) {
+      refreshSaves();
+    } else {
+      alert(res.error || 'Nie udało się zduplikować zapisu.');
+    }
+  };
+
+  const handleRenameSave = (id: string, newLabel: string) => {
+    renameSaveSlot(id, newLabel);
+    refreshSaves();
+  };
+
+  const handleExportSave = (id: string) => {
+    exportSaveSlotAsJson(id);
   };
 
   const handleImportSave = (jsonString: string) => {
-    try {
-      const parsed = upgradeState(JSON.parse(jsonString) as CareerState);
-      if (parsed) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-        onStartGame(parsed);
-      }
-    } catch {
-      alert('Nie udało się wczytać pliku zapisu JSON.');
+    const res = importSaveFromJson(jsonString);
+    if (res.success && res.state && res.slotId) {
+      refreshSaves();
+      alert('Pomyślnie zaimportowano zapis kariery!');
+      onStartGame(res.state, res.slotId);
+    } else {
+      alert(res.error || 'Błąd podczas importu pliku JSON.');
     }
   };
 
+  const handleStartNewGameClick = () => {
+    const nextSlot = findNextAvailableSlotId();
+    if (!nextSlot && saves.length >= MAX_SLOTS) {
+      alert(
+        `Osiągnięto limit ${MAX_SLOTS} slotów zapisu. Usuń jeden z dotychczasowych zapisów, aby utworzyć nową karierę.`
+      );
+      return;
+    }
+    setShowClubSelect(true);
+  };
+
   if (showClubSelect) {
+    const targetSlotId = findNextAvailableSlotId() || '1';
     return (
       <>
         <ClubSelect
           onSelectClub={(clubId: string) => {
             const newState = createNewGame(clubId);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
-            onStartGame(newState, STORAGE_KEY);
+            saveCareerState(targetSlotId, newState);
+            onStartGame(newState, targetSlotId);
           }}
           onSelectNation={(nationCode: string) => {
             const newState = createNationalCareer(nationCode);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
-            onStartGame(newState, STORAGE_KEY);
+            saveCareerState(targetSlotId, newState);
+            onStartGame(newState, targetSlotId);
           }}
           onOpenDataPacks={() => setShowDataPacks(true)}
         />
@@ -126,17 +131,7 @@ export function TitleScreenManager({ onStartGame }: TitleScreenManagerProps) {
   }
 
   const matchesPlayed = saves.reduce((acc, s) => acc + s.round, 0);
-  // Compute total trophies from localStorage state if present
-  let trophiesCount = 0;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const st = JSON.parse(raw) as CareerState;
-      trophiesCount = (st.trophies || []).length;
-    }
-  } catch {
-    // ignore
-  }
+  const trophiesCount = saves.reduce((acc, s) => acc + (s.trophiesCount || 0), 0);
 
   return (
     <>
@@ -145,7 +140,9 @@ export function TitleScreenManager({ onStartGame }: TitleScreenManagerProps) {
         activeSaveId={activeSaveId}
         onLoadSave={handleLoadSave}
         onDeleteSave={handleDeleteSave}
-        onNewGame={() => setShowClubSelect(true)}
+        onDuplicateSave={handleDuplicateSave}
+        onRenameSave={handleRenameSave}
+        onNewGame={handleStartNewGameClick}
         onOpenDataPacks={() => setShowDataPacks(true)}
         managerName={managerName}
         onUpdateManagerName={handleUpdateManagerName}

@@ -15,6 +15,8 @@ interface BottomSheetProps {
   footer?: ReactNode;
 }
 
+let activeSheetCount = 0;
+
 export function BottomSheet({
   open = true,
   onClose,
@@ -28,45 +30,38 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const [dragOffset, setDragOffset] = useState(0);
   const startYRef = useRef<number | null>(null);
-  const bodyRef = useRef<HTMLDivElement | null>(null);
-  const canDragFromBodyRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    activeSheetCount++;
+    if (activeSheetCount === 1) {
+      document.body.style.overflow = 'hidden';
+    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
+
     return () => {
-      document.body.style.overflow = prevOverflow;
+      activeSheetCount = Math.max(0, activeSheetCount - 1);
+      if (activeSheetCount === 0) {
+        document.body.style.overflow = '';
+      }
       window.removeEventListener('keydown', onKey);
     };
   }, [open, onClose]);
 
   if (!open) return null;
 
-  const beginTouch = (clientY: number, fromHandle: boolean) => {
-    const scrollTop = bodyRef.current?.scrollTop ?? 0;
-    if (!fromHandle && scrollTop > 4) {
-      canDragFromBodyRef.current = false;
-      startYRef.current = null;
-      return;
-    }
-    canDragFromBodyRef.current = true;
-    startYRef.current = clientY;
-  };
-
-  const handleTouchStart = (e: ReactTouchEvent, fromHandle: boolean) => {
+  const handleTouchStartHandle = (e: ReactTouchEvent) => {
     const t = e.touches[0];
     if (!t) return;
-    beginTouch(t.clientY, fromHandle);
+    startYRef.current = t.clientY;
   };
 
   const handleTouchMove = (e: ReactTouchEvent) => {
-    if (startYRef.current === null || !canDragFromBodyRef.current) return;
+    if (startYRef.current === null) return;
     const t = e.touches[0];
     if (!t) return;
     const delta = t.clientY - startYRef.current;
@@ -78,6 +73,7 @@ export function BottomSheet({
   };
 
   const handleTouchEnd = () => {
+    if (startYRef.current === null) return;
     if (dragOffset > 90) {
       setDragOffset(0);
       startYRef.current = null;
@@ -86,7 +82,6 @@ export function BottomSheet({
     }
     setDragOffset(0);
     startYRef.current = null;
-    canDragFromBodyRef.current = false;
   };
 
   const content = (
@@ -108,9 +103,9 @@ export function BottomSheet({
           transition: dragOffset > 0 ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
-        {/* iOS Drag Handle (touch-action: none prevents Safari pull-to-refresh) */}
+        {/* iOS Drag Handle (swipe to close only from handle/header) */}
         <div
-          onTouchStart={(e) => handleTouchStart(e, true)}
+          onTouchStart={handleTouchStartHandle}
           className="pt-3 pb-1.5 flex justify-center shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
         >
           <span aria-hidden="true" className="w-11 h-1.5 rounded-full bg-white/25" />
@@ -118,7 +113,7 @@ export function BottomSheet({
 
         {(title || headerLeft) && (
           <div
-            onTouchStart={(e) => handleTouchStart(e, true)}
+            onTouchStart={handleTouchStartHandle}
             className="px-5 pt-1.5 pb-3.5 border-b border-white/10 flex items-center justify-between gap-3 shrink-0 touch-none select-none"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -147,8 +142,6 @@ export function BottomSheet({
         )}
 
         <div
-          ref={bodyRef}
-          onTouchStart={(e) => handleTouchStart(e, false)}
           className={`flex-1 overflow-y-auto px-5 pt-4 space-y-4 overscroll-contain ${
             footer ? 'pb-4' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]'
           }`}

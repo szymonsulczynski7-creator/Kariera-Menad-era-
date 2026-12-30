@@ -85,6 +85,8 @@ interface OfficeViewProps {
   onDeclineIntlOffer: () => void;
   onStartIntlMatch: () => void;
   onStartNewIntlCycle: () => void;
+  activeSlotId?: string;
+  onQuitToMenu?: () => void;
 }
 
 export function OfficeView({
@@ -109,6 +111,8 @@ export function OfficeView({
   onDeclineIntlOffer,
   onStartIntlMatch,
   onStartNewIntlCycle,
+  activeSlotId,
+  onQuitToMenu,
 }: OfficeViewProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [squadsSynced, setSquadsSynced] = useState(false);
@@ -443,8 +447,10 @@ export function OfficeView({
 
             <CareerBackupPanel
               state={state}
+              activeSlotId={activeSlotId}
               onImportCareer={onImportCareer}
               onError={onError}
+              onQuitToMenu={onQuitToMenu}
             />
 
             <div className="pt-3 border-t border-white/10">
@@ -1322,8 +1328,10 @@ export function OfficeView({
 
           <CareerBackupPanel
             state={state}
+            activeSlotId={activeSlotId}
             onImportCareer={onImportCareer}
             onError={onError}
+            onQuitToMenu={onQuitToMenu}
           />
 
           <div className="pt-3 border-t border-white/10">

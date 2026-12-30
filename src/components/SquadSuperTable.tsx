@@ -9,11 +9,13 @@ import {
   Menu,
   MessageSquare,
   Play,
+  Save,
   Shirt,
   SlidersHorizontal,
   Trophy,
   Zap,
 } from 'lucide-react';
+import { getActiveSlotId, saveCareerState } from '../game/saveManager';
 import {
   CLUBS,
   LEAGUES,
@@ -155,6 +157,7 @@ export function SquadSuperTable({
   const [previewPlayer, setPreviewPlayer] = useState<Player | null>(null);
   const [sellTarget, setSellTarget] = useState<Player | null>(null);
   const [numEditPlayer, setNumEditPlayer] = useState<Player | null>(null);
+  const [quickSaveToast, setQuickSaveToast] = useState<string | null>(null);
 
   const isNational = state.mode === 'national';
   const club = CLUBS[state.club];
@@ -728,14 +731,32 @@ export function SquadSuperTable({
           <button
             type="button"
             onClick={() => {
+              const activeSlot = getActiveSlotId();
+              saveCareerState(activeSlot, state);
+              setQuickSaveToast(`Zapisano w slocie ${activeSlot}!`);
+              window.setTimeout(() => setQuickSaveToast(null), 3000);
+            }}
+            className="h-12 px-3 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold flex items-center justify-between gap-2 col-span-2"
+          >
+            <div className="flex items-center gap-2">
+              <Save size={16} />
+              <span>Zapisz grę</span>
+            </div>
+            {quickSaveToast && (
+              <span className="text-[11px] text-emerald-400 font-semibold">{quickSaveToast}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               const nextXI = bestXI(squad, state.form);
               const nextState: CareerState = { ...state, xi: nextXI };
               onChange({ ...nextState, bench: fitBench(nextState) });
               setShowQuickMenu(false);
             }}
-            className="h-12 px-3 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold flex items-center gap-2"
+            className="h-12 px-3 rounded-xl bg-white/8 border border-white/12 text-[#f4f7f5] text-xs font-bold flex items-center gap-2"
           >
-            <Zap size={16} />
+            <Zap size={16} className="text-[#A3E635]" />
             Najlepsza 11
           </button>
           <button
@@ -805,6 +826,15 @@ export function SquadSuperTable({
         ariaLabel="Tablica Taktyczna i Polecenia"
         maxWidthClass="max-w-5xl"
         onClose={() => setShowTacticsModal(false)}
+        footer={
+          <button
+            type="button"
+            onClick={() => setShowTacticsModal(false)}
+            className="w-full h-12 rounded-xl bg-gradient-to-r from-[#A3E635] to-[#10B981] hover:brightness-105 text-[#0A0D12] font-display text-lg tracking-wide flex items-center justify-center gap-2 shadow-lg"
+          >
+            Zastosuj taktykę i wróć do składu
+          </button>
+        }
       >
         <SquadView
           state={state}

@@ -233,7 +233,8 @@ export function SquadView({
   };
   const squad = state.squads[state.club] || [];
   const slots = getSlots(state.form);
-  const rows = FORM_ROWS[state.form].split(',');
+  const rowPattern = FORM_ROWS[state.form] || FORM_ROWS['4-3-3'] || 'OOOO,PPP,NNN';
+  const rows = rowPattern.split(',');
   const lineInstr = state.lineInstr || DEFAULT_LINE_INSTR;
   const tackleMode: TackleMode = state.tackle || 'normal';
   const offsideTrap = Boolean(state.offsideTrap);
@@ -764,7 +765,13 @@ export function SquadView({
     const onTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
-      e.preventDefault();
+      const d = dragRef.current;
+      if (d) {
+        const dist = Math.hypot(t.clientX - d.startX, t.clientY - d.startY);
+        if (d.moved || dist > 8) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }
       moveAt(t.clientX, t.clientY);
     };
     const onTouchEnd = () => finishDrag();

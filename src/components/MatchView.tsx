@@ -329,7 +329,13 @@ export function MatchView({
     const onTouchMove = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
-      e.preventDefault();
+      const d = subDragRef.current;
+      if (d) {
+        const dist = Math.hypot(t.clientX - d.startX, t.clientY - d.startY);
+        if (d.moved || dist > 8) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }
       moveAt(t.clientX, t.clientY);
     };
     const onTouchEnd = () => finish();

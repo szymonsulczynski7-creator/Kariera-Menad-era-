@@ -56,23 +56,21 @@ import { FacilitiesSheet } from './components/FacilitiesSheet';
 import { PressConferenceSheet } from './components/PressConferenceSheet';
 import { DataPacksSheet } from './components/DataPacksSheet';
 import { TitleScreenManager } from './components/TitleScreenManager';
-
-const SLOT_PREFIX = 'kariera_slot_';
-const ACTIVE_SLOT_KEY = 'kariera_active_slot';
+import {
+  getActiveSlotId,
+  setActiveSlotId as persistActiveSlotId,
+  loadCareerState,
+  saveCareerState,
+} from './game/saveManager';
 
 export default function App() {
   const [activeSlotId, setActiveSlotId] = useState<string>(() => {
-    return localStorage.getItem(ACTIVE_SLOT_KEY) || '1';
+    return getActiveSlotId();
   });
 
   const [state, setState] = useState<CareerState | null>(() => {
-    try {
-      const slotId = localStorage.getItem(ACTIVE_SLOT_KEY) || '1';
-      const raw = localStorage.getItem(SLOT_PREFIX + slotId) || localStorage.getItem('kariera3');
-      return raw ? upgradeState(JSON.parse(raw) as CareerState) : null;
-    } catch {
-      return null;
-    }
+    const slotId = getActiveSlotId();
+    return loadCareerState(slotId);
   });
   const [tab, setTab] = useState(1);
   const [match, setMatch] = useState<MatchState | null>(null);
@@ -88,26 +86,20 @@ export default function App() {
   useEffect(() => {
     try {
       if (state) {
-        const key = SLOT_PREFIX + activeSlotId;
-        const existingRaw = localStorage.getItem(key);
-        let saveName = `Kariera ${CLUBS[state.club]?.name || state.club}`;
-        if (existingRaw) {
-          try {
-            const parsed = JSON.parse(existingRaw) as { saveName?: string };
-            if (parsed.saveName) saveName = parsed.saveName;
-          } catch {
-            // ignore
-          }
-        }
-        localStorage.setItem(key, JSON.stringify({ ...state, saveName }));
-        localStorage.setItem(ACTIVE_SLOT_KEY, activeSlotId);
-      } else {
-        localStorage.removeItem(SLOT_PREFIX + activeSlotId);
+        persistActiveSlotId(activeSlotId);
+        saveCareerState(activeSlotId, state);
       }
     } catch {
       setErr('Nie można zapisać postępu gry w tej przeglądarce.');
     }
   }, [state, activeSlotId]);
+
+  const handleQuitToMenu = () => {
+    if (state) {
+      saveCareerState(activeSlotId, state);
+    }
+    setState(null);
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -304,7 +296,7 @@ export default function App() {
         }}
         onUploadCrest={(crest) => setState({ ...state, crest })}
         onResetCrest={() => setState({ ...state, crest: null })}
-        onNewCareer={() => setState(null)}
+        onNewCareer={handleQuitToMenu}
         onImportCareer={(imported) => {
           setState(upgradeState(imported));
           setTab(0);
@@ -322,6 +314,8 @@ export default function App() {
         onDeclineIntlOffer={() => setState({ ...state, intlOffer: null })}
         onStartIntlMatch={handleStartIntlMatch}
         onStartNewIntlCycle={() => setState(startNewIntlCycle(state))}
+        activeSlotId={activeSlotId}
+        onQuitToMenu={handleQuitToMenu}
       />
     );
   } else if (tab === 1) {

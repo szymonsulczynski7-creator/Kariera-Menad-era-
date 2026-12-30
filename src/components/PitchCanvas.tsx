@@ -266,7 +266,11 @@ export function PitchCanvas({
             sim.replayPendingDelay = 0;
           }
         } else if (!isPaused && m.min < maxMin) {
-          stepSimPhysics(sim, s, m, dt, isBroadcastZoom, is4D);
+          try {
+            stepSimPhysics(sim, s, m, dt, isBroadcastZoom, is4D);
+          } catch (simErr) {
+            console.error('Simulation physics step error:', simErr);
+          }
         }
 
         if (replayVisibleRef.current !== sim.replayActive) {

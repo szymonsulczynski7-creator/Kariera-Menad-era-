@@ -366,7 +366,8 @@ export function analyzeNextOpponent(
 // ---------------------------------------------------------------------------
 
 export function getDefaultCoordsForFormation(form: FormKey): Record<number, PitchCoord> {
-  const rows = FORM_ROWS[form].split(',');
+  const rowPattern = FORM_ROWS[form] || FORM_ROWS['4-3-3'] || 'OOOO,PPP,NNN';
+  const rows = rowPattern.split(',');
   const cols = ['B', ...rows];
   const totalCols = cols.length;
   const out: Record<number, PitchCoord> = {};

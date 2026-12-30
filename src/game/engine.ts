@@ -669,9 +669,9 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
   const pressMeta = getPressLevelMeta(s.pressLevel);
 
   const getTac = (t: string): [number, number, number, number] => {
-    if (t !== me) return PRESETS[m.oppStyle];
-    const [l, p, tm, w] = s.ins;
-    const baseLine = s.defLineLevel ? defLineMeta.lineVal : l;
+    if (t !== me) return PRESETS[m.oppStyle] || PRESETS['Zrównoważony'];
+    const [l, p, tm, w] = s.ins || [3, 3, 3, 3];
+    const baseLine = s.defLineLevel ? defLineMeta.lineVal : (l ?? 3);
     const adjL = Math.max(
       1,
       Math.min(5, Math.round(baseLine + passingMeta.lineMod + pressMeta.lineMod))
@@ -732,7 +732,7 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
           p,
           pos: detectedPos,
           slotDp,
-          role: t === me ? s.roles[i] || ROLES[slots[i]][0] : ROLES[slots[i]][0],
+          role: t === me ? s.roles[i] || (ROLES[slots[i]]?.[0] || 'Klasyczny') : (ROLES[slots[i]]?.[0] || 'Klasyczny'),
           instrs: t === me ? getPlayerInstructions(s, p.id) : [],
         };
       })

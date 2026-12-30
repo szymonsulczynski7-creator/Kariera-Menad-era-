@@ -171,7 +171,8 @@ export function teamKitOf(m: MatchState, id: string): KitConfig {
 }
 
 export function buildFormationAnchors(form: FormKey, isHome: boolean): Anchor[] {
-  const rows = FORM_ROWS[form].split(',');
+  const rowPattern = FORM_ROWS[form] || FORM_ROWS['4-3-3'] || 'OOOO,PPP,NNN';
+  const rows = rowPattern.split(',');
   const anchors: Anchor[] = [{ x: isHome ? 0.045 : 0.955, y: 0.5 }];
 
   rows.forEach((row, ri) => {
