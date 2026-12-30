@@ -60,18 +60,24 @@ function simSingleMatch(
 ): { homeScore: number; awayScore: number; penHome?: number; penAway?: number; homeWon: boolean } {
   let hg = 0;
   let ag = 0;
-  const diff = homeOvr + 1.5 - awayOvr;
+  const diff = homeOvr + 2.0 - awayOvr;
   for (let m = 0; m < 90; m++) {
-    if (Math.random() < 0.0145 * Math.exp(diff / 15)) hg++;
-    if (Math.random() < 0.0145 * Math.exp(-diff / 15)) ag++;
+    let hRate = Math.max(0.0045, Math.min(0.028, 0.0128 * Math.exp(diff / 19.5)));
+    let aRate = Math.max(0.0045, Math.min(0.028, 0.0128 * Math.exp(-diff / 19.5)));
+    if (hg - ag >= 3) hRate *= 0.62;
+    if (ag - hg >= 3) aRate *= 0.62;
+    if (Math.random() < hRate) hg++;
+    if (Math.random() < aRate) ag++;
   }
   if (!isKnockout || hg !== ag) {
     return { homeScore: hg, awayScore: ag, homeWon: hg >= ag };
   }
   // Extra time + penalties
   for (let m = 0; m < 30; m++) {
-    if (Math.random() < 0.013 * Math.exp(diff / 16)) hg++;
-    if (Math.random() < 0.013 * Math.exp(-diff / 16)) ag++;
+    const hRate = Math.max(0.004, Math.min(0.024, 0.011 * Math.exp(diff / 20)));
+    const aRate = Math.max(0.004, Math.min(0.024, 0.011 * Math.exp(-diff / 20)));
+    if (Math.random() < hRate) hg++;
+    if (Math.random() < aRate) ag++;
   }
   if (hg !== ag) {
     return { homeScore: hg, awayScore: ag, homeWon: hg > ag };

@@ -1,6 +1,6 @@
 import { CLUBS } from './data';
 import { upgradeState } from './engine';
-import type { CareerState } from './types';
+import type { CareerState, Player } from './types';
 
 export interface SaveSlotMeta {
   id: string; // '1' .. '10'
@@ -24,6 +24,31 @@ export const ACTIVE_SLOT_KEY = 'kariera_active_slot';
 export const LEGACY_STORAGE_KEY = 'kariera3';
 export const MANAGER_NAME_KEY = 'kariera_manager_name';
 
+const IDB_NAME = 'kariera_saves_db';
+const IDB_VERSION = 1;
+const STORE_SLOTS = 'slots';
+const STORE_META = 'meta';
+const MAX_META_CREST_LEN = 16000;
+const MAX_SOCIAL_FEED_SAVED = 30;
+const MAX_HISTORY_SAVED = 40;
+
+interface IdbSlotRecord {
+  id: string;
+  data: string;
+  updatedAt: number;
+}
+
+interface IdBMetaRecord {
+  id: string;
+  meta: SaveSlotMeta;
+}
+
+const memorySlots = new Map<string, string>();
+const memoryMeta = new Map<string, SaveSlotMeta>();
+let memoryActiveSlotId: string | null = null;
+let hydratePromise: Promise<SaveSlotMeta[]> | null = null;
+let hasHydratedIdb = false;
+
 function getNowFormatted(): string {
   try {
     return new Date().toLocaleDateString('pl-PL', {
@@ -38,17 +63,249 @@ function getNowFormatted(): string {
   }
 }
 
+function safeLocalGet(key: string): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeLocalRemove(key: string): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+function safeLocalSet(key: string, value: string): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    // Attempt to reclaim space from the deprecated legacy duplicate key only
+    if (key !== LEGACY_STORAGE_KEY && safeLocalGet(LEGACY_STORAGE_KEY) !== null) {
+      safeLocalRemove(LEGACY_STORAGE_KEY);
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+}
+
+function openSavesDb(): Promise<IDBDatabase | null> {
+  if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_SLOTS)) {
+          db.createObjectStore(STORE_SLOTS, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_META)) {
+          db.createObjectStore(STORE_META, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function readAllFromStore<T>(db: IDBDatabase, storeName: string): Promise<T[]> {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? (req.result as T[]) : []);
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
+    }
+  });
+}
+
+async function idbPutSlot(record: IdbSlotRecord, meta: SaveSlotMeta): Promise<boolean> {
+  const db = await openSavesDb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction([STORE_SLOTS, STORE_META], 'readwrite');
+      tx.objectStore(STORE_SLOTS).put(record);
+      tx.objectStore(STORE_META).put({ id: record.id, meta } satisfies IdBMetaRecord);
+      tx.oncomplete = () => {
+        db.close();
+        resolve(true);
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve(false);
+      };
+      tx.onabort = () => {
+        db.close();
+        resolve(false);
+      };
+    } catch {
+      db.close();
+      resolve(false);
+    }
+  });
+}
+
+async function idbPutMeta(meta: SaveSlotMeta): Promise<void> {
+  const db = await openSavesDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_META, 'readwrite');
+      tx.objectStore(STORE_META).put({ id: meta.id, meta } satisfies IdBMetaRecord);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve();
+      };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
+async function idbDeleteSlot(id: string): Promise<void> {
+  const db = await openSavesDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction([STORE_SLOTS, STORE_META], 'readwrite');
+      tx.objectStore(STORE_SLOTS).delete(id);
+      tx.objectStore(STORE_META).delete(id);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve();
+      };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
+/**
+ * Strips redundant/default zero fields from Player entries to dramatically shrink
+ * save payload size without losing any gameplay information.
+ */
+function compactPlayer(p: Player): Partial<Player> & Pick<Player, 'id' | 'n' | 'p' | 'a' | 'o'> {
+  const out: Record<string, unknown> = { ...p };
+  if (out.inj === 0) delete out.inj;
+  if (out.goals === 0) delete out.goals;
+  if (out.assists === 0) delete out.assists;
+  if (out.apps === 0) delete out.apps;
+  if (out.cleanSheets === 0) delete out.cleanSheets;
+  if (out.formMod === 0) delete out.formMod;
+  if (out.benchStreak === 0) delete out.benchStreak;
+  if (out.yellows === 0) delete out.yellows;
+  if (out.susp === 0) delete out.susp;
+  if (out.transferListed === false) delete out.transferListed;
+  if (out.loanListed === false) delete out.loanListed;
+  if (out.releaseClause === null || out.releaseClause === undefined) delete out.releaseClause;
+  if (out.potential === undefined) delete out.potential;
+  if (out.pot === undefined) delete out.pot;
+  if (out.f === 100) delete out.f;
+  return out as Partial<Player> & Pick<Player, 'id' | 'n' | 'p' | 'a' | 'o'>;
+}
+
+function inflatePlayer(p: Partial<Player> & Pick<Player, 'id' | 'n' | 'p' | 'a' | 'o'>): Player {
+  return {
+    ...p,
+    f: typeof p.f === 'number' ? p.f : 100,
+    inj: typeof p.inj === 'number' ? p.inj : 0,
+    goals: typeof p.goals === 'number' ? p.goals : 0,
+    assists: typeof p.assists === 'number' ? p.assists : 0,
+    apps: typeof p.apps === 'number' ? p.apps : 0,
+    formMod: typeof p.formMod === 'number' ? p.formMod : 0,
+    releaseClause: p.releaseClause === undefined ? null : p.releaseClause,
+  } as Player;
+}
+
+export function compactCareerStateForStorage(
+  state: CareerState,
+  saveName?: string
+): Record<string, unknown> {
+  const activeNatKey = state.intl?.nationCode ? `NAT:${state.intl.nationCode}` : null;
+  const compactedSquads: Record<string, Array<Partial<Player> & Pick<Player, 'id' | 'n' | 'p' | 'a' | 'o'>>> = {};
+
+  for (const [cid, list] of Object.entries(state.squads || {})) {
+    // AI opponent national teams regenerate dynamically; keep only active user club & nation
+    if (cid.startsWith('NAT:') && cid !== state.club && cid !== activeNatKey) {
+      continue;
+    }
+    compactedSquads[cid] = (list || []).map(compactPlayer);
+  }
+
+  const out: Record<string, unknown> = {
+    ...state,
+    squads: compactedSquads,
+    free: (state.free || []).map(compactPlayer),
+    youth: (state.youth || []).map(compactPlayer),
+    socialFeed: (state.socialFeed || []).slice(0, MAX_SOCIAL_FEED_SAVED),
+    history: (state.history || []).slice(-MAX_HISTORY_SAVED),
+  };
+
+  if (saveName) {
+    out.saveName = saveName;
+  }
+
+  return out;
+}
+
+function inflateCareerStateFromStorage(raw: CareerState): CareerState {
+  const squads: Record<string, Player[]> = {};
+  for (const [cid, list] of Object.entries(raw.squads || {})) {
+    squads[cid] = (list || []).map((p) => inflatePlayer(p));
+  }
+  return {
+    ...raw,
+    squads,
+    free: (raw.free || []).map((p) => inflatePlayer(p)),
+    youth: (raw.youth || []).map((p) => inflatePlayer(p)),
+  };
+}
+
 function buildMetaFromState(id: string, state: CareerState, customLabel?: string): SaveSlotMeta {
   const isNational = Boolean(state.intl && state.mode === 'national');
   const clubName = isNational
-    ? (state.intl?.nationCode || 'Reprezentacja')
-    : (CLUBS[state.club]?.name || state.club);
+    ? state.intl?.nationCode || 'Reprezentacja'
+    : CLUBS[state.club]?.name || state.club;
   const defaultLabel = `Kariera ${clubName}`;
   const label = customLabel?.trim() || (state as { saveName?: string }).saveName || defaultLabel;
   const managerName =
     (state as { managerName?: string }).managerName ||
-    localStorage.getItem(MANAGER_NAME_KEY) ||
+    safeLocalGet(MANAGER_NAME_KEY) ||
     'Trener Pro';
+
+  // Avoid duplicating large base64 data URLs inside the shared metadata index
+  const rawCrest = isNational ? null : state.crest || null;
+  const safeCrest = rawCrest && rawCrest.length <= MAX_META_CREST_LEN ? rawCrest : null;
 
   return {
     id,
@@ -56,7 +313,7 @@ function buildMetaFromState(id: string, state: CareerState, customLabel?: string
     updatedAt: getNowFormatted(),
     club: state.club,
     clubName,
-    crest: isNational ? null : state.crest || null,
+    crest: safeCrest,
     season: state.season || 1,
     round: state.round || 0,
     budget: state.budget || 0,
@@ -66,88 +323,237 @@ function buildMetaFromState(id: string, state: CareerState, customLabel?: string
   };
 }
 
-/**
- * Ensures backward compatibility:
- * If `kariera3` exists and slot 1 is not in metadata, migrate it to Slot 1.
- */
-export function getAllSaveSlots(): SaveSlotMeta[] {
-  if (typeof localStorage === 'undefined') return [];
+function readRawSlotSync(slotId: string): string | null {
+  const inMem = memorySlots.get(slotId);
+  if (inMem) return inMem;
 
-  let metaList: SaveSlotMeta[] = [];
-  try {
-    const rawMeta = localStorage.getItem(SLOTS_META_KEY);
-    if (rawMeta) {
-      metaList = JSON.parse(rawMeta);
-    }
-  } catch {
-    metaList = [];
+  const lsRaw = safeLocalGet(SLOT_PREFIX + slotId);
+  if (lsRaw) {
+    memorySlots.set(slotId, lsRaw);
+    return lsRaw;
   }
 
-  // Backward compatibility check for legacy 'kariera3'
-  const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-  const slot1Raw = localStorage.getItem(SLOT_PREFIX + '1');
+  if (slotId === '1') {
+    const legacyRaw = safeLocalGet(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      memorySlots.set('1', legacyRaw);
+      return legacyRaw;
+    }
+  }
+
+  return null;
+}
+
+function persistMetaIndex(list: SaveSlotMeta[]): void {
+  const sorted = [...list].sort((a, b) => Number(a.id) - Number(b.id));
+  // Strip any oversized base64 crest from the localStorage index to protect the 5MB quota
+  const sanitized = sorted.map((m) =>
+    m.crest && m.crest.length > MAX_META_CREST_LEN ? { ...m, crest: null } : m
+  );
+  safeLocalSet(SLOTS_META_KEY, JSON.stringify(sanitized));
+}
+
+function migrateLegacyIfNeeded(metaList: SaveSlotMeta[]): SaveSlotMeta[] {
+  const legacyRaw = safeLocalGet(LEGACY_STORAGE_KEY);
+  const slot1Raw = readRawSlotSync('1');
 
   if (legacyRaw && !slot1Raw) {
     try {
-      const parsedLegacy = JSON.parse(legacyRaw) as CareerState;
+      const parsedLegacy = inflateCareerStateFromStorage(JSON.parse(legacyRaw) as CareerState);
       const slot1Meta = buildMetaFromState('1', parsedLegacy, 'Kariera główna (Slot 1)');
-      localStorage.setItem(SLOT_PREFIX + '1', legacyRaw);
+      const compactPayload = JSON.stringify(compactCareerStateForStorage(parsedLegacy, slot1Meta.label));
+
+      memorySlots.set('1', compactPayload);
+      memoryMeta.set('1', slot1Meta);
+
+      // Persist asynchronously to IndexedDB
+      void idbPutSlot({ id: '1', data: compactPayload, updatedAt: Date.now() }, slot1Meta).then(
+        (ok) => {
+          if (ok) safeLocalRemove(LEGACY_STORAGE_KEY);
+        }
+      );
+
+      // Mirror to localStorage slot 1; if it succeeds, drop the redundant legacy duplicate immediately
+      if (safeLocalSet(SLOT_PREFIX + '1', compactPayload)) {
+        safeLocalRemove(LEGACY_STORAGE_KEY);
+      }
+
       if (!metaList.some((m) => m.id === '1')) {
         metaList.unshift(slot1Meta);
-        localStorage.setItem(SLOTS_META_KEY, JSON.stringify(metaList));
       }
+      persistMetaIndex(metaList);
     } catch {
-      // ignore parse error
+      // Ignore corrupt legacy entry
     }
-  } else if (metaList.length === 0) {
-    // Check if any slot keys exist in localStorage without metadata
+  } else if (legacyRaw && slot1Raw) {
+    // Slot 1 is already safely present; clean up the redundant legacy copy to free ~50% quota
+    safeLocalRemove(LEGACY_STORAGE_KEY);
+  }
+
+  return metaList;
+}
+
+/**
+ * Hydrates all saved careers and metadata from IndexedDB into the in-memory cache.
+ * Safe to call multiple times; runs once per session.
+ */
+export function hydrateSaveManager(): Promise<SaveSlotMeta[]> {
+  if (hydratePromise) return hydratePromise;
+
+  hydratePromise = (async () => {
+    const idbSlotIds = new Set<string>();
+    const db = await openSavesDb();
+    if (db) {
+      const [idbSlots, idbMetas] = await Promise.all([
+        readAllFromStore<IdbSlotRecord>(db, STORE_SLOTS),
+        readAllFromStore<IdBMetaRecord>(db, STORE_META),
+      ]);
+      db.close();
+
+      for (const rec of idbSlots) {
+        if (rec?.id && typeof rec.data === 'string') {
+          idbSlotIds.add(rec.id);
+          if (!memorySlots.has(rec.id)) {
+            memorySlots.set(rec.id, rec.data);
+          }
+        }
+      }
+      for (const mRec of idbMetas) {
+        if (mRec?.id && mRec.meta && !memoryMeta.has(mRec.id)) {
+          memoryMeta.set(mRec.id, mRec.meta);
+        }
+      }
+    }
+
+    // Also pull any existing localStorage slots into IndexedDB if not already backed up there
+    let lsMeta: SaveSlotMeta[] = [];
+    const rawMeta = safeLocalGet(SLOTS_META_KEY);
+    if (rawMeta) {
+      try {
+        const parsed = JSON.parse(rawMeta);
+        if (Array.isArray(parsed)) lsMeta = parsed as SaveSlotMeta[];
+      } catch {
+        lsMeta = [];
+      }
+    }
+
+    for (const m of lsMeta) {
+      if (m?.id && !memoryMeta.has(m.id)) {
+        memoryMeta.set(m.id, m);
+      }
+    }
+
     for (let i = 1; i <= MAX_SLOTS; i++) {
       const id = String(i);
-      const raw = localStorage.getItem(SLOT_PREFIX + id);
+      const raw = readRawSlotSync(id);
+      if (raw && !memoryMeta.has(id)) {
+        try {
+          const parsed = inflateCareerStateFromStorage(JSON.parse(raw) as CareerState);
+          const meta = buildMetaFromState(id, parsed);
+          memoryMeta.set(id, meta);
+          if (!idbSlotIds.has(id)) {
+            void idbPutSlot({ id, data: raw, updatedAt: Date.now() }, meta);
+          }
+        } catch {
+          // Ignore corrupt entry
+        }
+      } else if (raw && memoryMeta.has(id) && db && !idbSlotIds.has(id)) {
+        // Ensure localStorage-only slots are mirrored into IndexedDB once
+        const meta = memoryMeta.get(id)!;
+        void idbPutSlot({ id, data: raw, updatedAt: Date.now() }, meta);
+      }
+    }
+
+    hasHydratedIdb = true;
+    return getAllSaveSlots();
+  })();
+
+  return hydratePromise;
+}
+
+/**
+ * Returns metadata for all saved careers.
+ * Preserves entries backed by IndexedDB even when localStorage is full.
+ */
+export function getAllSaveSlots(): SaveSlotMeta[] {
+  const byId = new Map<string, SaveSlotMeta>();
+
+  const rawMeta = safeLocalGet(SLOTS_META_KEY);
+  if (rawMeta) {
+    try {
+      const parsed = JSON.parse(rawMeta);
+      if (Array.isArray(parsed)) {
+        for (const m of parsed as SaveSlotMeta[]) {
+          if (m?.id) byId.set(m.id, m);
+        }
+      }
+    } catch {
+      // Ignore corrupt meta JSON
+    }
+  }
+
+  for (const [id, m] of memoryMeta.entries()) {
+    byId.set(id, m);
+  }
+
+  let metaList = Array.from(byId.values());
+  metaList = migrateLegacyIfNeeded(metaList);
+
+  if (metaList.length === 0) {
+    for (let i = 1; i <= MAX_SLOTS; i++) {
+      const id = String(i);
+      const raw = readRawSlotSync(id);
       if (raw) {
         try {
-          const parsed = JSON.parse(raw) as CareerState;
-          metaList.push(buildMetaFromState(id, parsed));
+          const parsed = inflateCareerStateFromStorage(JSON.parse(raw) as CareerState);
+          const m = buildMetaFromState(id, parsed);
+          memoryMeta.set(id, m);
+          metaList.push(m);
         } catch {
-          // ignore
+          // Ignore corrupt entry
         }
       }
     }
     if (metaList.length > 0) {
-      localStorage.setItem(SLOTS_META_KEY, JSON.stringify(metaList));
+      persistMetaIndex(metaList);
     }
   }
 
-  // Ensure each meta corresponds to an existing slot in localStorage
-  const validList = metaList.filter((m) => {
-    return Boolean(localStorage.getItem(SLOT_PREFIX + m.id));
-  });
-
-  if (validList.length !== metaList.length) {
-    localStorage.setItem(SLOTS_META_KEY, JSON.stringify(validList));
+  // Only prune entries once IndexedDB has finished hydrating so we never wipe IDB-only slots
+  if (hasHydratedIdb) {
+    const validList = metaList.filter((m) => Boolean(readRawSlotSync(m.id)));
+    if (validList.length !== metaList.length) {
+      metaList = validList;
+      for (const id of Array.from(memoryMeta.keys())) {
+        if (!metaList.some((m) => m.id === id)) {
+          memoryMeta.delete(id);
+        }
+      }
+      persistMetaIndex(metaList);
+    }
   }
 
-  return validList;
+  return metaList.sort((a, b) => Number(a.id) - Number(b.id));
 }
 
 export function getActiveSlotId(): string {
-  if (typeof localStorage === 'undefined') return '1';
-  return localStorage.getItem(ACTIVE_SLOT_KEY) || '1';
+  if (memoryActiveSlotId) return memoryActiveSlotId;
+  const fromLs = safeLocalGet(ACTIVE_SLOT_KEY);
+  memoryActiveSlotId = fromLs || '1';
+  return memoryActiveSlotId;
 }
 
 export function setActiveSlotId(id: string): void {
-  if (typeof localStorage === 'undefined') return;
-  localStorage.setItem(ACTIVE_SLOT_KEY, id);
+  memoryActiveSlotId = id;
+  safeLocalSet(ACTIVE_SLOT_KEY, id);
 }
 
 export function loadCareerState(slotId: string): CareerState | null {
-  if (typeof localStorage === 'undefined') return null;
   try {
-    const raw =
-      localStorage.getItem(SLOT_PREFIX + slotId) ||
-      (slotId === '1' ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+    const raw = readRawSlotSync(slotId);
     if (!raw) return null;
-    const parsed = upgradeState(JSON.parse(raw) as CareerState);
+    const inflated = inflateCareerStateFromStorage(JSON.parse(raw) as CareerState);
+    const parsed = upgradeState(inflated);
     if (parsed) {
       setActiveSlotId(slotId);
       return parsed;
@@ -163,31 +569,43 @@ export function saveCareerState(
   state: CareerState,
   customLabel?: string
 ): boolean {
-  if (typeof localStorage === 'undefined') return false;
   try {
-    const existingRaw = localStorage.getItem(SLOT_PREFIX + slotId);
-    let currentLabel = customLabel;
+    const existingMeta = memoryMeta.get(slotId);
+    const existingRaw = readRawSlotSync(slotId);
+    let currentLabel = customLabel || existingMeta?.label;
+
     if (!currentLabel && existingRaw) {
       try {
         const parsed = JSON.parse(existingRaw) as { saveName?: string };
         if (parsed.saveName) currentLabel = parsed.saveName;
       } catch {
-        // ignore
+        // Ignore parse error
       }
     }
 
     const newMeta = buildMetaFromState(slotId, state, currentLabel);
-    const payload = JSON.stringify({ ...state, saveName: newMeta.label });
+    const payload = JSON.stringify(compactCareerStateForStorage(state, newMeta.label));
 
-    localStorage.setItem(SLOT_PREFIX + slotId, payload);
     setActiveSlotId(slotId);
 
-    // Keep legacy key updated if slot 1 for safety
-    if (slotId === '1') {
-      localStorage.setItem(LEGACY_STORAGE_KEY, payload);
+    // Skip redundant duplicate write if payload and label are identical
+    if (existingRaw === payload && existingMeta?.label === newMeta.label) {
+      return true;
     }
 
-    // Update metadata list
+    memorySlots.set(slotId, payload);
+    memoryMeta.set(slotId, newMeta);
+
+    // Primary durable storage: IndexedDB (large quota even on Safari / iOS)
+    const idbPromise = idbPutSlot({ id: slotId, data: payload, updatedAt: Date.now() }, newMeta);
+
+    // Best-effort compact mirror in localStorage (no legacy duplicate write to 'kariera3')
+    const savedToLocal = safeLocalSet(SLOT_PREFIX + slotId, payload);
+    if (slotId === '1' && savedToLocal) {
+      safeLocalRemove(LEGACY_STORAGE_KEY);
+    }
+
+    // Update metadata list in memory & best-effort localStorage
     const all = getAllSaveSlots();
     const idx = all.findIndex((m) => m.id === slotId);
     if (idx >= 0) {
@@ -195,10 +613,15 @@ export function saveCareerState(
     } else {
       all.push(newMeta);
     }
-    localStorage.setItem(SLOTS_META_KEY, JSON.stringify(all));
+    persistMetaIndex(all);
+
+    // If localStorage is unavailable/full, we rely on IndexedDB + memory cache
+    if (!savedToLocal) {
+      void idbPromise;
+    }
+
     return true;
-  } catch (err) {
-    console.error('Failed to save career slot', err);
+  } catch {
     return false;
   }
 }
@@ -243,15 +666,17 @@ export function duplicateSaveSlot(
 export function deleteSaveSlot(
   slotId: string
 ): { success: boolean; nextActiveSlotId?: string } {
-  if (typeof localStorage === 'undefined') return { success: false };
   try {
-    localStorage.removeItem(SLOT_PREFIX + slotId);
+    memorySlots.delete(slotId);
+    memoryMeta.delete(slotId);
+    safeLocalRemove(SLOT_PREFIX + slotId);
     if (slotId === '1') {
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      safeLocalRemove(LEGACY_STORAGE_KEY);
     }
+    void idbDeleteSlot(slotId);
 
     const all = getAllSaveSlots().filter((m) => m.id !== slotId);
-    localStorage.setItem(SLOTS_META_KEY, JSON.stringify(all));
+    persistMetaIndex(all);
 
     const currentActive = getActiveSlotId();
     let nextActive: string | undefined = undefined;
@@ -267,23 +692,32 @@ export function deleteSaveSlot(
 }
 
 export function renameSaveSlot(slotId: string, newLabel: string): boolean {
-  if (typeof localStorage === 'undefined' || !newLabel.trim()) return false;
+  const trimmed = newLabel.trim();
+  if (!trimmed) return false;
   try {
-    const trimmed = newLabel.trim();
     const all = getAllSaveSlots();
     const item = all.find((m) => m.id === slotId);
     if (item) {
-      item.label = trimmed;
-      localStorage.setItem(SLOTS_META_KEY, JSON.stringify(all));
+      const updated = { ...item, label: trimmed };
+      memoryMeta.set(slotId, updated);
+      const nextAll = all.map((m) => (m.id === slotId ? updated : m));
+      persistMetaIndex(nextAll);
+      void idbPutMeta(updated);
     }
 
-    const raw = localStorage.getItem(SLOT_PREFIX + slotId);
+    const raw = readRawSlotSync(slotId);
     if (raw) {
       const parsed = JSON.parse(raw);
       parsed.saveName = trimmed;
-      localStorage.setItem(SLOT_PREFIX + slotId, JSON.stringify(parsed));
+      const updatedPayload = JSON.stringify(parsed);
+      memorySlots.set(slotId, updatedPayload);
+      const meta = memoryMeta.get(slotId);
+      if (meta) {
+        void idbPutSlot({ id: slotId, data: updatedPayload, updatedAt: Date.now() }, meta);
+      }
+      safeLocalSet(SLOT_PREFIX + slotId, updatedPayload);
       if (slotId === '1') {
-        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(parsed));
+        safeLocalRemove(LEGACY_STORAGE_KEY);
       }
     }
     return true;
@@ -293,28 +727,27 @@ export function renameSaveSlot(slotId: string, newLabel: string): boolean {
 }
 
 export function exportSaveSlotAsJson(slotId: string): void {
-  const raw =
-    localStorage.getItem(SLOT_PREFIX + slotId) ||
-    (slotId === '1' ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+  const raw = readRawSlotSync(slotId);
   if (!raw) return;
 
   try {
-    const parsed = JSON.parse(raw) as CareerState;
+    const inflated = inflateCareerStateFromStorage(JSON.parse(raw) as CareerState);
+    const fullJson = JSON.stringify(inflated);
     const all = getAllSaveSlots();
     const meta = all.find((m) => m.id === slotId);
-    const safeName = (meta?.label || parsed.club || 'kariera')
+    const safeName = (meta?.label || inflated.club || 'kariera')
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, '_');
 
-    const blob = new Blob([raw], { type: 'application/json' });
+    const blob = new Blob([fullJson], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lawka_trenerska_${safeName}_s${parsed.season || 1}_k${parsed.round || 0}.json`;
+    a.download = `lawka_trenerska_${safeName}_s${inflated.season || 1}_k${inflated.round || 0}.json`;
     a.click();
     URL.revokeObjectURL(url);
-  } catch (err) {
-    console.error('Export save failed', err);
+  } catch {
+    // Ignore export error
   }
 }
 
@@ -322,7 +755,7 @@ export function importSaveFromJson(
   jsonString: string
 ): { success: boolean; slotId?: string; state?: CareerState; error?: string } {
   try {
-    const rawParsed = JSON.parse(jsonString) as CareerState;
+    const rawParsed = inflateCareerStateFromStorage(JSON.parse(jsonString) as CareerState);
     const upgraded = upgradeState(rawParsed);
     if (!upgraded || !upgraded.club) {
       return { success: false, error: 'Nieprawidłowy plik zapisu gry (brak danych klubu).' };

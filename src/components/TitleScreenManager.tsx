@@ -14,6 +14,7 @@ import {
   findNextAvailableSlotId,
   getActiveSlotId,
   getAllSaveSlots,
+  hydrateSaveManager,
   importSaveFromJson,
   loadCareerState,
   renameSaveSlot,
@@ -38,13 +39,27 @@ export function TitleScreenManager({ onStartGame }: TitleScreenManagerProps) {
 
   const activeSaveId = getActiveSlotId();
 
+  useEffect(() => {
+    let active = true;
+    hydrateSaveManager().then((hydratedList) => {
+      if (active) setSaves(hydratedList);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const refreshSaves = () => {
     setSaves(getAllSaveSlots());
   };
 
   const handleUpdateManagerName = (name: string) => {
     setManagerName(name);
-    localStorage.setItem(MANAGER_NAME_KEY, name);
+    try {
+      localStorage.setItem(MANAGER_NAME_KEY, name);
+    } catch {
+      // Ignore storage quota errors
+    }
   };
 
   const handleLoadSave = (id: string) => {

@@ -61,7 +61,7 @@ import { DataPacksSheet } from './components/DataPacksSheet';
 import { TitleScreenManager } from './components/TitleScreenManager';
 import {
   getActiveSlotId,
-  setActiveSlotId as persistActiveSlotId,
+  hydrateSaveManager,
   loadCareerState,
   saveCareerState,
 } from './game/saveManager';
@@ -130,12 +130,13 @@ export default function App() {
   const [clubTrophiesCelebration, setClubTrophiesCelebration] = useState<string[] | null>(null);
 
   useEffect(() => {
-    try {
-      if (state) {
-        persistActiveSlotId(activeSlotId);
-        saveCareerState(activeSlotId, state);
-      }
-    } catch {
+    void hydrateSaveManager();
+  }, []);
+
+  useEffect(() => {
+    if (!state) return;
+    const ok = saveCareerState(activeSlotId, state);
+    if (!ok) {
       setErr('Nie można zapisać postępu gry w tej przeglądarce.');
     }
   }, [state, activeSlotId]);

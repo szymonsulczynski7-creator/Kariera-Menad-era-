@@ -25,6 +25,7 @@ import {
   pickRealYouth,
 } from './squads/real_pool';
 import { defaultKitsForClub, resolveMatchKits } from './kits';
+import { processAIContractRenewals } from './contracts';
 import {
   NATIONAL_TEAMS,
   refreshIntlScoutReport,
@@ -776,8 +777,8 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
     const cap = t === me && x.some((q) => q.p.id === s.sp.cap);
     const talkAtt = t === me ? m.talkAttBonus || 0 : 0;
     const talkDef = t === me ? m.talkDefBonus || 0 : 0;
-    // Explicit home advantage (+2 OVR) + morale + captaincy
-    const bonus = (t === m.teams[0] ? 2 : 0) + (t === me ? (s.morale - 60) / 12 + (cap ? 1 : 0) : 0);
+    // Explicit home advantage (+2.4 OVR) + morale + captaincy
+    const bonus = (t === m.teams[0] ? 2.4 : 0) + (t === me ? (s.morale - 60) / 14 + (cap ? 1 : 0) : 0);
     let att = a / 11 + bonus + talkAtt;
     let def = d / 11 + bonus + talkDef;
     const f = t === me ? getSlots(s.form) : [];
@@ -958,12 +959,12 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
           topCorner ? 'top_corner' : isFinesse ? 'finesse' : undefined,
           isFinesse || topCorner
         );
-      } else if (Math.random() < 0.17) {
-        // Woodwork hit -> potential immediate rebound!
+      } else if (Math.random() < 0.12) {
+        // Woodwork hit -> occasional realistic rebound
         st.s++;
         const bar = Math.random() < 0.45 ? 'poprzeczkę' : 'słupek';
         const rebPlayer = pickScorer();
-        if (Math.random() < 0.24) {
+        if (Math.random() < 0.16) {
           st.c++;
           add(
             t,
@@ -1040,13 +1041,18 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
     const cinderellaBoost = isCinderella
       ? 1 + (oppMom.status === 'crisis' ? 0.14 : 0.07) + (myMom.status === 'hot' ? 0.1 : 0) + (t === m.teams[0] ? 0.06 : 0)
       : 1;
-    const q = Math.exp((A.att - D.def) / 16.5) * slow * cinderellaBoost;
+    const leadNow = myGoalsNow - oppGoalsNow;
+    const leadDamp = leadNow >= 4 ? 0.58 : leadNow >= 3 ? 0.78 : 1;
+    const q = Math.max(
+      0.42,
+      Math.min(1.95, Math.exp((A.att - D.def) / 21) * slow * cinderellaBoost * leadDamp)
+    );
 
     const myTackle = t === me ? s.tackle || 'normal' : 'normal';
     const oppOffsideTrap = o === me ? Boolean(s.offsideTrap) : false;
     const myLine = t === me ? s.lineInstr || DEFAULT_LINE_INSTR : DEFAULT_LINE_INSTR;
 
-    if (Math.random() < 0.092 * q * (1 + (tm - 3) * 0.09)) {
+    if (Math.random() < 0.078 * q * (1 + (tm - 3) * 0.08)) {
       const trap = 0.04 + 0.055 * (ol - 1) + (oppOffsideTrap ? 0.14 : 0);
       if (Math.random() < trap) {
         st.sp++;
@@ -1092,10 +1098,10 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
                                     : 'uderza z pola karnego';
         takeShot(
           shooter,
-          0.105 *
-            (high || oppOffsideTrap ? 1.32 : 1) *
-            (ol === 1 ? 0.75 : 1) *
-            (tm < 3 ? 1.1 : 1),
+          0.09 *
+            (high || oppOffsideTrap ? 1.26 : 1) *
+            (ol === 1 ? 0.78 : 1) *
+            (tm < 3 ? 1.08 : 1),
           how,
           creator?.id
         );
@@ -1105,10 +1111,10 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
     const tackleBonus = myTackle === 'aggressive' ? 1.45 : myTackle === 'cautious' ? 0.75 : 1;
     const turnoverBonus =
       t === me ? (pressMeta.turnoverMult || 1) * (passingMeta.turnoverMult || 1) : 1;
-    if (Math.random() < 0.0016 * pr * q * tackleBonus * turnoverBonus * (otm < 3 ? 1.5 : 1)) {
+    if (Math.random() < 0.0011 * pr * q * tackleBonus * turnoverBonus * (otm < 3 ? 1.4 : 1)) {
       takeShot(
         pickScorer(),
-        0.22,
+        0.18,
         t === me && s.pressLevel === 'gegenpress'
           ? 'po wysokim gegenpressingu i natychmiastowym odbiorze'
           : myTackle === 'aggressive'
@@ -1117,24 +1123,24 @@ export function stepMatch(s: CareerState, old: MatchState): MatchState {
       );
     }
 
-    if (Math.random() < (0.035 + 0.012 * w) * q) {
+    if (Math.random() < (0.032 + 0.01 * w) * q) {
       st.r++;
-      if (Math.random() < 0.22) {
+      if (Math.random() < 0.2) {
         const k = spTaker('cor');
-        takeShot(pickScorer(), setPieceSkill(k, 'cor') / 500, `głową po rożnym (${k.n})`, k.id);
+        takeShot(pickScorer(), setPieceSkill(k, 'cor') / 560, `głową po rożnym (${k.n})`, k.id);
       }
     }
 
-    if (Math.random() < 0.0022 * q * (w < 3 ? 1.4 : 1)) {
+    if (Math.random() < 0.0015 * q * (w < 3 ? 1.3 : 1)) {
       const k = spTaker('pen');
       const teamLabel = CLUBS[t]?.name || (t === m.teams[0] ? m.homeName : m.awayName) || t;
       add(t, 'i2', `Rzut karny dla ${teamLabel}!`);
       takeShot(k, setPieceSkill(k, 'pen') / 100, 'z rzutu karnego');
     }
 
-    if (Math.random() < 0.012 * q * (w < 3 ? 1.4 : 1)) {
+    if (Math.random() < 0.009 * q * (w < 3 ? 1.3 : 1)) {
       const k = spTaker('fk');
-      takeShot(k, setPieceSkill(k, 'fk') / 130, 'z rzutu wolnego');
+      takeShot(k, setPieceSkill(k, 'fk') / 150, 'z rzutu wolnego');
     }
 
     const cardMult = myTackle === 'aggressive' ? 2.15 : myTackle === 'cautious' ? 0.55 : 1;
@@ -1279,11 +1285,16 @@ export function finishRound(
       recordOutcomeAndMomentum(x, y, hx, hy, true);
     } else {
       const dummy = { ...s, club: '-' };
-      const p = [teamPower(dummy, x) + 2, teamPower(dummy, y)];
+      const p = [teamPower(dummy, x) + 2.4, teamPower(dummy, y)];
       const g = [0, 0];
       for (let m = 0; m < 90; m++) {
         [0, 1].forEach((i) => {
-          if (Math.random() < 0.015 * Math.exp((p[i] - p[1 - i]) / 14.5)) g[i]++;
+          let rate = Math.max(
+            0.0045,
+            Math.min(0.028, 0.0128 * Math.exp((p[i] - p[1 - i]) / 19.5))
+          );
+          if (g[i] - g[1 - i] >= 3) rate *= 0.62;
+          if (Math.random() < rate) g[i]++;
         });
       }
       addTableResult(s.table, x, y, g[0], g[1]);
@@ -1616,6 +1627,13 @@ export function finishRound(
     }
   }
 
+  if (s.round === Math.floor(totalRounds(s.league) / 2)) {
+    const aiMid = processAIContractRenewals(s, 'midseason');
+    if (aiMid.posts.length > 0) {
+      dynamicPosts.push(...aiMid.posts);
+    }
+  }
+
   if (!bye && h && a) {
     const newPosts = generateMatchSocialPosts(
       s,
@@ -1746,8 +1764,11 @@ export function advanceSeason(o: CareerState): CareerState {
     s.intl.naturalizedThisSeason = 0;
   }
 
+  const aiContracts = processAIContractRenewals(s, 'season_end');
+  const myExpiring = (s.squads[s.club] || []).filter((p) => (p.contractYears ?? 3) <= 1).length;
+
   const seasonPost = generateSeasonSocialPost(s, place, place === 1);
-  s.socialFeed = [seasonPost, ...(s.socialFeed || [])].slice(0, 60);
+  s.socialFeed = [seasonPost, ...aiContracts.posts, ...(s.socialFeed || [])].slice(0, 60);
   Object.keys(s.squads).forEach((cid) => {
     s.squads[cid] = ensureUniqueNumbers(s.squads[cid] || []);
   });
@@ -1765,7 +1786,8 @@ export function advanceSeason(o: CareerState): CareerState {
   s.xi = fitXI(s);
   s.bench = fitBench(s);
   s.table = emptyTable(s.league);
-  s.news = `Sezon zakończony na ${place}. miejscu. Startują nowe rozgrywki — wybierz nowego sponsora!${instNote}${loanReturned > 0 ? ` Zakończono wypożyczenia (${loanReturned}).` : ''}${loanBackArrived > 0 ? ` Do kadry dołączyli zawodnicy z wypożyczeń zwrotnych (${loanBackArrived}).` : ''}${loanBackDeparted > 0 ? ` Do nowych klubów odeszli zawodnicy po sezonie (${loanBackDeparted}).` : ''}`;
+  const contractNote = `${aiContracts.renewedCount > 0 ? ` Kluby rywali przedłużyły ${aiContracts.renewedCount} kontraktów.` : ''}${aiContracts.expiredToFreeCount > 0 ? ` Wolni agenci: +${aiContracts.expiredToFreeCount}.` : ''}${myExpiring > 0 ? ` Uwaga: ${myExpiring} graczy w Twojej kadrze ma wygasający kontrakt!` : ''}`;
+  s.news = `Sezon zakończony na ${place}. miejscu. Startują nowe rozgrywki — wybierz nowego sponsora!${instNote}${loanReturned > 0 ? ` Zakończono wypożyczenia (${loanReturned}).` : ''}${loanBackArrived > 0 ? ` Do kadry dołączyli zawodnicy z wypożyczeń zwrotnych (${loanBackArrived}).` : ''}${loanBackDeparted > 0 ? ` Do nowych klubów odeszli zawodnicy po sezonie (${loanBackDeparted}).` : ''}${contractNote}`;
   return s;
 }
 

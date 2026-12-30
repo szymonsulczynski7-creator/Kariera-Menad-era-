@@ -4,6 +4,7 @@ import {
   BriefcaseMedical,
   Building2,
   ClipboardList,
+  FileSignature,
   Footprints,
   GraduationCap,
   Hash,
@@ -62,6 +63,7 @@ import type {
 } from '../game/types';
 import { BottomSheet } from './BottomSheet';
 import { ClubBadge } from './ClubBadge';
+import { ContractRenewalSheet } from './ContractRenewalSheet';
 import { FormArrowBadge } from './MomentumBadge';
 import { LineupPresetsSheet } from './LineupPresetsSheet';
 import { PlayerDetailSheet } from './PlayerDetailSheet';
@@ -158,6 +160,7 @@ export function SquadSuperTable({
   const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [showPresetsSheet, setShowPresetsSheet] = useState(false);
   const [previewPlayer, setPreviewPlayer] = useState<Player | null>(null);
+  const [renewTarget, setRenewTarget] = useState<Player | null>(null);
   const [sellTarget, setSellTarget] = useState<Player | null>(null);
   const [numEditPlayer, setNumEditPlayer] = useState<Player | null>(null);
   const [quickSaveToast, setQuickSaveToast] = useState<string | null>(null);
@@ -958,6 +961,23 @@ export function SquadSuperTable({
                     Wykup ({formatMoney(previewPlayer.loanBuyOption)})
                   </button>
                 )}
+                {!isNational && !previewPlayer.loanFrom && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRenewTarget(previewPlayer);
+                      setPreviewPlayer(null);
+                    }}
+                    className={`flex-1 h-10 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border transition-colors ${
+                      (previewPlayer.contractYears ?? 3) <= 1
+                        ? 'bg-[#A3E635] text-[#0A0D12] border-[#A3E635]'
+                        : 'bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#6ee7b7] border-[#10B981]/45'
+                    }`}
+                  >
+                    <FileSignature size={14} />
+                    Przedłuż kontrakt
+                  </button>
+                )}
                 {!isNational && (
                   <button
                     type="button"
@@ -1059,6 +1079,17 @@ export function SquadSuperTable({
         onChange={onChange}
         onClose={() => setShowPresetsSheet(false)}
       />
+
+      {renewTarget && (
+        <ContractRenewalSheet
+          key={`renew-${renewTarget.id}-${state.round}`}
+          open
+          state={state}
+          player={squad.find((x) => x.id === renewTarget.id) || renewTarget}
+          onChangeState={onChange}
+          onClose={() => setRenewTarget(null)}
+        />
+      )}
     </div>
   );
 }
