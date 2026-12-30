@@ -53,7 +53,7 @@ import type {
 } from './types';
 
 export const NATIONAL_TEAMS: NationalTeamDef[] = [
-  // UEFA (34)
+  // UEFA (55)
   { code: 'PL', name: 'Polska', federation: 'PZPN', confed: 'UEFA', flag: '🇵🇱', color1: '#ffffff', color2: '#dc143c', shorts: '#dc143c', reputation: 76, natKeys: ['Polska'], leagueCountries: ['Polska'] },
   { code: 'DE', name: 'Niemcy', federation: 'DFB', confed: 'UEFA', flag: '🇩🇪', color1: '#ffffff', color2: '#111827', shorts: '#111827', reputation: 90, natKeys: ['Niemcy'], leagueCountries: ['Niemcy'] },
   { code: 'ES', name: 'Hiszpania', federation: 'RFEF', confed: 'UEFA', flag: '🇪🇸', color1: '#dc2626', color2: '#facc15', shorts: '#1e3a8a', reputation: 93, natKeys: ['Hiszpania'], leagueCountries: ['Hiszpania'] },
@@ -88,18 +88,73 @@ export const NATIONAL_TEAMS: NationalTeamDef[] = [
   { code: 'GE', name: 'Gruzja', federation: 'GFF', confed: 'UEFA', flag: '🇬🇪', color1: '#ffffff', color2: '#dc2626', shorts: '#ffffff', reputation: 75, natKeys: ['Gruzja'], leagueCountries: [] },
   { code: 'FI', name: 'Finlandia', federation: 'SPL', confed: 'UEFA', flag: '🇫🇮', color1: '#ffffff', color2: '#1e3a8a', shorts: '#1e3a8a', reputation: 73, natKeys: ['Finlandia'], leagueCountries: [] },
   { code: 'NI', name: 'Irlandia Płn.', federation: 'IFA', confed: 'UEFA', flag: '🇬🇧', color1: '#15803d', color2: '#ffffff', shorts: '#ffffff', reputation: 72, natKeys: ['Irlandia Płn.', 'Irlandia Północna'], leagueCountries: [] },
-  // CONMEBOL (6)
+  { code: 'RU', name: 'Rosja', federation: 'RFU', confed: 'UEFA', flag: '🇷🇺', color1: '#dc2626', color2: '#1d4ed8', shorts: '#ffffff', reputation: 76, natKeys: ['Rosja'], leagueCountries: [] },
+  { code: 'BG', name: 'Bułgaria', federation: 'BFU', confed: 'UEFA', flag: '🇧🇬', color1: '#ffffff', color2: '#15803d', shorts: '#15803d', reputation: 68, natKeys: ['Bułgaria'], leagueCountries: [] },
+  { code: 'ME', name: 'Czarnogóra', federation: 'FSCG', confed: 'UEFA', flag: '🇲🇪', color1: '#dc2626', color2: '#facc15', shorts: '#dc2626', reputation: 69, natKeys: ['Czarnogóra'], leagueCountries: [] },
+  { code: 'MK', name: 'Macedonia Płn.', federation: 'FFM', confed: 'UEFA', flag: '🇲🇰', color1: '#dc2626', color2: '#facc15', shorts: '#dc2626', reputation: 70, natKeys: ['Macedonia Płn.', 'Macedonia Północna'], leagueCountries: [] },
+  { code: 'BY', name: 'Białoruś', federation: 'ABFF', confed: 'UEFA', flag: '🇧🇾', color1: '#dc2626', color2: '#15803d', shorts: '#15803d', reputation: 64, natKeys: ['Białoruś'], leagueCountries: [] },
+  { code: 'IL', name: 'Izrael', federation: 'IFA', confed: 'UEFA', flag: '🇮🇱', color1: '#1d4ed8', color2: '#ffffff', shorts: '#ffffff', reputation: 70, natKeys: ['Izrael'], leagueCountries: [] },
+  { code: 'AM', name: 'Armenia', federation: 'FFA', confed: 'UEFA', flag: '🇦🇲', color1: '#dc2626', color2: '#1d4ed8', shorts: '#dc2626', reputation: 64, natKeys: ['Armenia'], leagueCountries: [] },
+  { code: 'AZ', name: 'Azerbejdżan', federation: 'AFFA', confed: 'UEFA', flag: '🇦🇿', color1: '#0284c7', color2: '#dc2626', shorts: '#0284c7', reputation: 63, natKeys: ['Azerbejdżan'], leagueCountries: [] },
+  { code: 'KZ', name: 'Kazachstan', federation: 'KFF', confed: 'UEFA', flag: '🇰🇿', color1: '#0284c7', color2: '#facc15', shorts: '#0284c7', reputation: 65, natKeys: ['Kazachstan'], leagueCountries: [] },
+  { code: 'CY', name: 'Cypr', federation: 'CFA', confed: 'UEFA', flag: '🇨🇾', color1: '#ffffff', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 62, natKeys: ['Cypr'], leagueCountries: [] },
+  { code: 'LU', name: 'Luksemburg', federation: 'FLF', confed: 'UEFA', flag: '🇱🇺', color1: '#dc2626', color2: '#0284c7', shorts: '#dc2626', reputation: 67, natKeys: ['Luksemburg'], leagueCountries: [] },
+  { code: 'EE', name: 'Estonia', federation: 'EJL', confed: 'UEFA', flag: '🇪🇪', color1: '#1d4ed8', color2: '#111827', shorts: '#111827', reputation: 61, natKeys: ['Estonia'], leagueCountries: [] },
+  { code: 'LV', name: 'Łotwa', federation: 'LFF', confed: 'UEFA', flag: '🇱🇻', color1: '#7f1d1d', color2: '#ffffff', shorts: '#7f1d1d', reputation: 59, natKeys: ['Łotwa'], leagueCountries: [] },
+  { code: 'LT', name: 'Litwa', federation: 'LFF', confed: 'UEFA', flag: '🇱🇹', color1: '#facc15', color2: '#15803d', shorts: '#15803d', reputation: 60, natKeys: ['Litwa'], leagueCountries: [] },
+  { code: 'MD', name: 'Mołdawia', federation: 'FMF', confed: 'UEFA', flag: '🇲🇩', color1: '#1d4ed8', color2: '#facc15', shorts: '#1d4ed8', reputation: 58, natKeys: ['Mołdawia'], leagueCountries: [] },
+  { code: 'MT', name: 'Malta', federation: 'MFA', confed: 'UEFA', flag: '🇲🇹', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 53, natKeys: ['Malta'], leagueCountries: [] },
+  { code: 'FO', name: 'Wyspy Owcze', federation: 'FSF', confed: 'UEFA', flag: '🇫🇴', color1: '#ffffff', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 60, natKeys: ['Wyspy Owcze'], leagueCountries: [] },
+  { code: 'AD', name: 'Andora', federation: 'FAF', confed: 'UEFA', flag: '🇦🇩', color1: '#dc2626', color2: '#facc15', shorts: '#1d4ed8', reputation: 50, natKeys: ['Andora'], leagueCountries: [] },
+  { code: 'LI', name: 'Liechtenstein', federation: 'LFV', confed: 'UEFA', flag: '🇱🇮', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 48, natKeys: ['Liechtenstein'], leagueCountries: [] },
+  { code: 'GI', name: 'Gibraltar', federation: 'GFA', confed: 'UEFA', flag: '🇬🇮', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 47, natKeys: ['Gibraltar'], leagueCountries: [] },
+  { code: 'SM', name: 'San Marino', federation: 'FSGC', confed: 'UEFA', flag: '🇸🇲', color1: '#0284c7', color2: '#ffffff', shorts: '#0284c7', reputation: 44, natKeys: ['San Marino'], leagueCountries: [] },
+  // CONMEBOL (10)
   { code: 'BR', name: 'Brazylia', federation: 'CBF', confed: 'CONMEBOL', flag: '🇧🇷', color1: '#facc15', color2: '#15803d', shorts: '#1d4ed8', reputation: 92, natKeys: ['Brazylia'], leagueCountries: [] },
   { code: 'AR', name: 'Argentyna', federation: 'AFA', confed: 'CONMEBOL', flag: '🇦🇷', color1: '#38bdf8', color2: '#ffffff', shorts: '#111827', reputation: 95, natKeys: ['Argentyna'], leagueCountries: [] },
   { code: 'UY', name: 'Urugwaj', federation: 'AUF', confed: 'CONMEBOL', flag: '🇺🇾', color1: '#38bdf8', color2: '#111827', shorts: '#111827', reputation: 84, natKeys: ['Urugwaj'], leagueCountries: [] },
   { code: 'CO', name: 'Kolumbia', federation: 'FCF', confed: 'CONMEBOL', flag: '🇨🇴', color1: '#facc15', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 82, natKeys: ['Kolumbia'], leagueCountries: [] },
   { code: 'EC', name: 'Ekwador', federation: 'FEF', confed: 'CONMEBOL', flag: '🇪🇨', color1: '#facc15', color2: '#1e3a8a', shorts: '#1e3a8a', reputation: 79, natKeys: ['Ekwador'], leagueCountries: [] },
   { code: 'CL', name: 'Chile', federation: 'ANFP', confed: 'CONMEBOL', flag: '🇨🇱', color1: '#dc2626', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 77, natKeys: ['Chile'], leagueCountries: [] },
-  // CONCACAF (3)
+  { code: 'PY', name: 'Paragwaj', federation: 'APF', confed: 'CONMEBOL', flag: '🇵🇾', color1: '#dc2626', color2: '#ffffff', shorts: '#1d4ed8', reputation: 74, natKeys: ['Paragwaj'], leagueCountries: [] },
+  { code: 'PE', name: 'Peru', federation: 'FPF', confed: 'CONMEBOL', flag: '🇵🇪', color1: '#ffffff', color2: '#dc2626', shorts: '#ffffff', reputation: 73, natKeys: ['Peru'], leagueCountries: [] },
+  { code: 'VE', name: 'Wenezuela', federation: 'FVF', confed: 'CONMEBOL', flag: '🇻🇪', color1: '#7f1d1d', color2: '#facc15', shorts: '#7f1d1d', reputation: 73, natKeys: ['Wenezuela'], leagueCountries: [] },
+  { code: 'BO', name: 'Boliwia', federation: 'FBF', confed: 'CONMEBOL', flag: '🇧🇴', color1: '#15803d', color2: '#facc15', shorts: '#ffffff', reputation: 66, natKeys: ['Boliwia'], leagueCountries: [] },
+  // CONCACAF (33)
   { code: 'US', name: 'USA', federation: 'US Soccer', confed: 'CONCACAF', flag: '🇺🇸', color1: '#ffffff', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 78, natKeys: ['USA'], leagueCountries: [] },
   { code: 'CA', name: 'Kanada', federation: 'Canada Soccer', confed: 'CONCACAF', flag: '🇨🇦', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 77, natKeys: ['Kanada'], leagueCountries: [] },
   { code: 'MX', name: 'Meksyk', federation: 'FMF', confed: 'CONCACAF', flag: '🇲🇽', color1: '#15803d', color2: '#dc2626', shorts: '#ffffff', reputation: 80, natKeys: ['Meksyk'], leagueCountries: [] },
-  // CAF (11)
+  { code: 'CR', name: 'Kostaryka', federation: 'FCRF', confed: 'CONCACAF', flag: '🇨🇷', color1: '#dc2626', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 72, natKeys: ['Kostaryka'], leagueCountries: [] },
+  { code: 'PA', name: 'Panama', federation: 'FEPAFUT', confed: 'CONCACAF', flag: '🇵🇦', color1: '#dc2626', color2: '#1d4ed8', shorts: '#dc2626', reputation: 73, natKeys: ['Panama'], leagueCountries: [] },
+  { code: 'JM', name: 'Jamajka', federation: 'JFF', confed: 'CONCACAF', flag: '🇯🇲', color1: '#facc15', color2: '#15803d', shorts: '#111827', reputation: 71, natKeys: ['Jamajka'], leagueCountries: [] },
+  { code: 'HN', name: 'Honduras', federation: 'FENAFUTH', confed: 'CONCACAF', flag: '🇭🇳', color1: '#ffffff', color2: '#0284c7', shorts: '#ffffff', reputation: 68, natKeys: ['Honduras'], leagueCountries: [] },
+  { code: 'SV', name: 'Salwador', federation: 'FESFUT', confed: 'CONCACAF', flag: '🇸🇻', color1: '#1d4ed8', color2: '#ffffff', shorts: '#1d4ed8', reputation: 64, natKeys: ['Salwador'], leagueCountries: [] },
+  { code: 'GT', name: 'Gwatemala', federation: 'FEDEFUT', confed: 'CONCACAF', flag: '🇬🇹', color1: '#ffffff', color2: '#0284c7', shorts: '#ffffff', reputation: 63, natKeys: ['Gwatemala'], leagueCountries: [] },
+  { code: 'NIC', name: 'Nikaragua', federation: 'FENIFUT', confed: 'CONCACAF', flag: '🇳🇮', color1: '#1d4ed8', color2: '#ffffff', shorts: '#1d4ed8', reputation: 60, natKeys: ['Nikaragua'], leagueCountries: [] },
+  { code: 'TT', name: 'Trynidad i Tobago', federation: 'TTFA', confed: 'CONCACAF', flag: '🇹🇹', color1: '#dc2626', color2: '#111827', shorts: '#111827', reputation: 63, natKeys: ['Trynidad i Tobago'], leagueCountries: [] },
+  { code: 'HT', name: 'Haiti', federation: 'FHF', confed: 'CONCACAF', flag: '🇭🇹', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 64, natKeys: ['Haiti'], leagueCountries: [] },
+  { code: 'CU', name: 'Kuba', federation: 'AFC', confed: 'CONCACAF', flag: '🇨🇺', color1: '#dc2626', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 58, natKeys: ['Kuba'], leagueCountries: [] },
+  { code: 'CW', name: 'Curaçao', federation: 'FFK', confed: 'CONCACAF', flag: '🇨🇼', color1: '#1d4ed8', color2: '#facc15', shorts: '#1d4ed8', reputation: 65, natKeys: ['Curaçao', 'Curacao'], leagueCountries: [] },
+  { code: 'SR', name: 'Surinam', federation: 'SVB', confed: 'CONCACAF', flag: '🇸🇷', color1: '#15803d', color2: '#dc2626', shorts: '#ffffff', reputation: 64, natKeys: ['Surinam'], leagueCountries: [] },
+  { code: 'DO', name: 'Dominikana', federation: 'FEDOFUTBOL', confed: 'CONCACAF', flag: '🇩🇴', color1: '#1d4ed8', color2: '#dc2626', shorts: '#ffffff', reputation: 59, natKeys: ['Dominikana'], leagueCountries: [] },
+  { code: 'BZ', name: 'Belize', federation: 'FFB', confed: 'CONCACAF', flag: '🇧🇿', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 50, natKeys: ['Belize'], leagueCountries: [] },
+  { code: 'GY', name: 'Gujana', federation: 'GFF', confed: 'CONCACAF', flag: '🇬🇾', color1: '#facc15', color2: '#15803d', shorts: '#15803d', reputation: 56, natKeys: ['Gujana'], leagueCountries: [] },
+  { code: 'BB', name: 'Barbados', federation: 'BFA', confed: 'CONCACAF', flag: '🇧🇧', color1: '#1d4ed8', color2: '#facc15', shorts: '#1d4ed8', reputation: 51, natKeys: ['Barbados'], leagueCountries: [] },
+  { code: 'GD', name: 'Grenada', federation: 'GFA', confed: 'CONCACAF', flag: '🇬🇩', color1: '#15803d', color2: '#facc15', shorts: '#dc2626', reputation: 52, natKeys: ['Grenada'], leagueCountries: [] },
+  { code: 'AG', name: 'Antigua i Barbuda', federation: 'ABFA', confed: 'CONCACAF', flag: '🇦🇬', color1: '#dc2626', color2: '#111827', shorts: '#111827', reputation: 53, natKeys: ['Antigua i Barbuda'], leagueCountries: [] },
+  { code: 'KN', name: 'Saint Kitts i Nevis', federation: 'SKNFA', confed: 'CONCACAF', flag: '🇰🇳', color1: '#15803d', color2: '#facc15', shorts: '#dc2626', reputation: 54, natKeys: ['Saint Kitts i Nevis'], leagueCountries: [] },
+  { code: 'LC', name: 'Saint Lucia', federation: 'SLFA', confed: 'CONCACAF', flag: '🇱🇨', color1: '#0284c7', color2: '#facc15', shorts: '#0284c7', reputation: 51, natKeys: ['Saint Lucia'], leagueCountries: [] },
+  { code: 'VC', name: 'Saint Vincent', federation: 'SVGFF', confed: 'CONCACAF', flag: '🇻🇨', color1: '#facc15', color2: '#15803d', shorts: '#1d4ed8', reputation: 51, natKeys: ['Saint Vincent'], leagueCountries: [] },
+  { code: 'DM', name: 'Dominika', federation: 'DFA', confed: 'CONCACAF', flag: '🇩🇲', color1: '#15803d', color2: '#facc15', shorts: '#15803d', reputation: 49, natKeys: ['Dominika'], leagueCountries: [] },
+  { code: 'BM', name: 'Bermudy', federation: 'BFA', confed: 'CONCACAF', flag: '🇧🇲', color1: '#dc2626', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 54, natKeys: ['Bermudy'], leagueCountries: [] },
+  { code: 'PR', name: 'Portoryko', federation: 'FPF', confed: 'CONCACAF', flag: '🇵🇷', color1: '#1d4ed8', color2: '#dc2626', shorts: '#ffffff', reputation: 53, natKeys: ['Portoryko'], leagueCountries: [] },
+  { code: 'AW', name: 'Aruba', federation: 'AVB', confed: 'CONCACAF', flag: '🇦🇼', color1: '#0284c7', color2: '#facc15', shorts: '#0284c7', reputation: 47, natKeys: ['Aruba'], leagueCountries: [] },
+  { code: 'KY', name: 'Kajmany', federation: 'CIFA', confed: 'CONCACAF', flag: '🇰🇾', color1: '#1d4ed8', color2: '#dc2626', shorts: '#ffffff', reputation: 46, natKeys: ['Kajmany'], leagueCountries: [] },
+  { code: 'BS', name: 'Bahamy', federation: 'BFA', confed: 'CONCACAF', flag: '🇧🇸', color1: '#0284c7', color2: '#facc15', shorts: '#111827', reputation: 45, natKeys: ['Bahamy'], leagueCountries: [] },
+  { code: 'MS', name: 'Montserrat', federation: 'MFA', confed: 'CONCACAF', flag: '🇲🇸', color1: '#15803d', color2: '#1d4ed8', shorts: '#ffffff', reputation: 48, natKeys: ['Montserrat'], leagueCountries: [] },
+  { code: 'TC', name: 'Turks i Caicos', federation: 'TCIFA', confed: 'CONCACAF', flag: '🇹🇨', color1: '#1d4ed8', color2: '#0284c7', shorts: '#1d4ed8', reputation: 43, natKeys: ['Turks i Caicos'], leagueCountries: [] },
+  { code: 'VI', name: 'Wyspy Dziewicze USA', federation: 'USVISA', confed: 'CONCACAF', flag: '🇻🇮', color1: '#ffffff', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 42, natKeys: ['Wyspy Dziewicze USA'], leagueCountries: [] },
+  // CAF (54)
   { code: 'MA', name: 'Maroko', federation: 'FRMF', confed: 'CAF', flag: '🇲🇦', color1: '#b91c1c', color2: '#15803d', shorts: '#15803d', reputation: 83, natKeys: ['Maroko'], leagueCountries: [] },
   { code: 'SN', name: 'Senegal', federation: 'FSF', confed: 'CAF', flag: '🇸🇳', color1: '#ffffff', color2: '#15803d', shorts: '#15803d', reputation: 81, natKeys: ['Senegal'], leagueCountries: [] },
   { code: 'GH', name: 'Ghana', federation: 'GFA', confed: 'CAF', flag: '🇬🇭', color1: '#ffffff', color2: '#111827', shorts: '#ffffff', reputation: 76, natKeys: ['Ghana'], leagueCountries: [] },
@@ -111,10 +166,99 @@ export const NATIONAL_TEAMS: NationalTeamDef[] = [
   { code: 'ML', name: 'Mali', federation: 'FEMAFOOT', confed: 'CAF', flag: '🇲🇱', color1: '#facc15', color2: '#15803d', shorts: '#facc15', reputation: 74, natKeys: ['Mali'], leagueCountries: [] },
   { code: 'EG', name: 'Egipt', federation: 'EFA', confed: 'CAF', flag: '🇪🇬', color1: '#dc2626', color2: '#111827', shorts: '#ffffff', reputation: 79, natKeys: ['Egipt'], leagueCountries: [] },
   { code: 'TN', name: 'Tunezja', federation: 'FTF', confed: 'CAF', flag: '🇹🇳', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 75, natKeys: ['Tunezja'], leagueCountries: [] },
-  // AFC (3)
+  { code: 'ZA', name: 'RPA', federation: 'SAFA', confed: 'CAF', flag: '🇿🇦', color1: '#facc15', color2: '#15803d', shorts: '#15803d', reputation: 72, natKeys: ['RPA'], leagueCountries: [] },
+  { code: 'BF', name: 'Burkina Faso', federation: 'FBF', confed: 'CAF', flag: '🇧🇫', color1: '#dc2626', color2: '#15803d', shorts: '#15803d', reputation: 72, natKeys: ['Burkina Faso'], leagueCountries: [] },
+  { code: 'GN', name: 'Gwinea', federation: 'FGF', confed: 'CAF', flag: '🇬🇳', color1: '#dc2626', color2: '#facc15', shorts: '#15803d', reputation: 70, natKeys: ['Gwinea'], leagueCountries: [] },
+  { code: 'CV', name: 'Rep. Zielonego Przyl.', federation: 'FCF', confed: 'CAF', flag: '🇨🇻', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 71, natKeys: ['Rep. Zielonego Przyl.', 'Republika Zielonego Przylądka'], leagueCountries: [] },
+  { code: 'GA', name: 'Gabon', federation: 'FEGAFOOT', confed: 'CAF', flag: '🇬🇦', color1: '#facc15', color2: '#15803d', shorts: '#1d4ed8', reputation: 68, natKeys: ['Gabon'], leagueCountries: [] },
+  { code: 'ZM', name: 'Zambia', federation: 'FAZ', confed: 'CAF', flag: '🇿🇲', color1: '#f97316', color2: '#15803d', shorts: '#15803d', reputation: 67, natKeys: ['Zambia'], leagueCountries: [] },
+  { code: 'AO', name: 'Angola', federation: 'FAF', confed: 'CAF', flag: '🇦🇴', color1: '#dc2626', color2: '#111827', shorts: '#111827', reputation: 68, natKeys: ['Angola'], leagueCountries: [] },
+  { code: 'GQ', name: 'Gwinea Równikowa', federation: 'FEGUIFUT', confed: 'CAF', flag: '🇬🇶', color1: '#dc2626', color2: '#ffffff', shorts: '#15803d', reputation: 66, natKeys: ['Gwinea Równikowa'], leagueCountries: [] },
+  { code: 'UG', name: 'Uganda', federation: 'FUFA', confed: 'CAF', flag: '🇺🇬', color1: '#dc2626', color2: '#facc15', shorts: '#111827', reputation: 65, natKeys: ['Uganda'], leagueCountries: [] },
+  { code: 'KE', name: 'Kenia', federation: 'FKF', confed: 'CAF', flag: '🇰🇪', color1: '#dc2626', color2: '#15803d', shorts: '#111827', reputation: 64, natKeys: ['Kenia'], leagueCountries: [] },
+  { code: 'TZ', name: 'Tanzania', federation: 'TFF', confed: 'CAF', flag: '🇹🇿', color1: '#0284c7', color2: '#facc15', shorts: '#15803d', reputation: 63, natKeys: ['Tanzania'], leagueCountries: [] },
+  { code: 'BJ', name: 'Benin', federation: 'FBF', confed: 'CAF', flag: '🇧🇯', color1: '#facc15', color2: '#15803d', shorts: '#dc2626', reputation: 64, natKeys: ['Benin'], leagueCountries: [] },
+  { code: 'TG', name: 'Togo', federation: 'FTF', confed: 'CAF', flag: '🇹🇬', color1: '#facc15', color2: '#15803d', shorts: '#15803d', reputation: 62, natKeys: ['Togo'], leagueCountries: [] },
+  { code: 'MR', name: 'Mauretania', federation: 'FFRIM', confed: 'CAF', flag: '🇲🇷', color1: '#15803d', color2: '#facc15', shorts: '#15803d', reputation: 63, natKeys: ['Mauretania'], leagueCountries: [] },
+  { code: 'MZ', name: 'Mozambik', federation: 'FMF', confed: 'CAF', flag: '🇲🇿', color1: '#dc2626', color2: '#facc15', shorts: '#111827', reputation: 63, natKeys: ['Mozambik'], leagueCountries: [] },
+  { code: 'GW', name: 'Gwinea Bissau', federation: 'FFGB', confed: 'CAF', flag: '🇬🇼', color1: '#dc2626', color2: '#facc15', shorts: '#15803d', reputation: 63, natKeys: ['Gwinea Bissau'], leagueCountries: [] },
+  { code: 'MG', name: 'Madagaskar', federation: 'FMF', confed: 'CAF', flag: '🇲🇬', color1: '#dc2626', color2: '#15803d', shorts: '#ffffff', reputation: 62, natKeys: ['Madagaskar'], leagueCountries: [] },
+  { code: 'ZW', name: 'Zimbabwe', federation: 'ZIFA', confed: 'CAF', flag: '🇿🇼', color1: '#facc15', color2: '#15803d', shorts: '#111827', reputation: 62, natKeys: ['Zimbabwe'], leagueCountries: [] },
+  { code: 'NA', name: 'Namibia', federation: 'NFA', confed: 'CAF', flag: '🇳🇦', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 62, natKeys: ['Namibia'], leagueCountries: [] },
+  { code: 'LY', name: 'Libia', federation: 'LFF', confed: 'CAF', flag: '🇱🇾', color1: '#dc2626', color2: '#111827', shorts: '#111827', reputation: 62, natKeys: ['Libia'], leagueCountries: [] },
+  { code: 'SD', name: 'Sudan', federation: 'SFA', confed: 'CAF', flag: '🇸🇩', color1: '#dc2626', color2: '#15803d', shorts: '#ffffff', reputation: 60, natKeys: ['Sudan'], leagueCountries: [] },
+  { code: 'MW', name: 'Malawi', federation: 'FAM', confed: 'CAF', flag: '🇲🇼', color1: '#dc2626', color2: '#111827', shorts: '#15803d', reputation: 59, natKeys: ['Malawi'], leagueCountries: [] },
+  { code: 'RW', name: 'Rwanda', federation: 'FERWAFA', confed: 'CAF', flag: '🇷🇼', color1: '#facc15', color2: '#0284c7', shorts: '#15803d', reputation: 58, natKeys: ['Rwanda'], leagueCountries: [] },
+  { code: 'BI', name: 'Burundi', federation: 'FFB', confed: 'CAF', flag: '🇧🇮', color1: '#15803d', color2: '#dc2626', shorts: '#15803d', reputation: 57, natKeys: ['Burundi'], leagueCountries: [] },
+  { code: 'ET', name: 'Etiopia', federation: 'EFF', confed: 'CAF', flag: '🇪🇹', color1: '#15803d', color2: '#facc15', shorts: '#dc2626', reputation: 57, natKeys: ['Etiopia'], leagueCountries: [] },
+  { code: 'CG', name: 'Kongo', federation: 'FECOFOOT', confed: 'CAF', flag: '🇨🇬', color1: '#dc2626', color2: '#facc15', shorts: '#15803d', reputation: 61, natKeys: ['Kongo'], leagueCountries: [] },
+  { code: 'CF', name: 'Rep. Środkowoafryk.', federation: 'FCF', confed: 'CAF', flag: '🇨🇫', color1: '#1d4ed8', color2: '#facc15', shorts: '#15803d', reputation: 58, natKeys: ['Rep. Środkowoafryk.'], leagueCountries: [] },
+  { code: 'TD', name: 'Czad', federation: 'FTFA', confed: 'CAF', flag: '🇹🇩', color1: '#1d4ed8', color2: '#facc15', shorts: '#dc2626', reputation: 51, natKeys: ['Czad'], leagueCountries: [] },
+  { code: 'NE', name: 'Niger', federation: 'FENIFOOT', confed: 'CAF', flag: '🇳🇪', color1: '#f97316', color2: '#15803d', shorts: '#ffffff', reputation: 58, natKeys: ['Niger'], leagueCountries: [] },
+  { code: 'SL', name: 'Sierra Leone', federation: 'SLFA', confed: 'CAF', flag: '🇸🇱', color1: '#15803d', color2: '#0284c7', shorts: '#ffffff', reputation: 58, natKeys: ['Sierra Leone'], leagueCountries: [] },
+  { code: 'LR', name: 'Liberia', federation: 'LFA', confed: 'CAF', flag: '🇱🇷', color1: '#dc2626', color2: '#1d4ed8', shorts: '#1d4ed8', reputation: 56, natKeys: ['Liberia'], leagueCountries: [] },
+  { code: 'GM', name: 'Gambia', federation: 'GFF', confed: 'CAF', flag: '🇬🇲', color1: '#dc2626', color2: '#1d4ed8', shorts: '#15803d', reputation: 62, natKeys: ['Gambia'], leagueCountries: [] },
+  { code: 'KM', name: 'Komory', federation: 'FFC', confed: 'CAF', flag: '🇰🇲', color1: '#15803d', color2: '#facc15', shorts: '#15803d', reputation: 61, natKeys: ['Komory'], leagueCountries: [] },
+  { code: 'BW', name: 'Botswana', federation: 'BFA', confed: 'CAF', flag: '🇧🇼', color1: '#0284c7', color2: '#111827', shorts: '#ffffff', reputation: 58, natKeys: ['Botswana'], leagueCountries: [] },
+  { code: 'SZ', name: 'Eswatini', federation: 'EFA', confed: 'CAF', flag: '🇸🇿', color1: '#1d4ed8', color2: '#facc15', shorts: '#dc2626', reputation: 52, natKeys: ['Eswatini'], leagueCountries: [] },
+  { code: 'LS', name: 'Lesotho', federation: 'LEFA', confed: 'CAF', flag: '🇱🇸', color1: '#1d4ed8', color2: '#15803d', shorts: '#ffffff', reputation: 52, natKeys: ['Lesotho'], leagueCountries: [] },
+  { code: 'MU', name: 'Mauritius', federation: 'MFA', confed: 'CAF', flag: '🇲🇺', color1: '#dc2626', color2: '#1d4ed8', shorts: '#facc15', reputation: 50, natKeys: ['Mauritius'], leagueCountries: [] },
+  { code: 'SYC', name: 'Seszele', federation: 'SFF', confed: 'CAF', flag: '🇸🇨', color1: '#1d4ed8', color2: '#facc15', shorts: '#dc2626', reputation: 45, natKeys: ['Seszele'], leagueCountries: [] },
+  { code: 'DJ', name: 'Dżibuti', federation: 'FDF', confed: 'CAF', flag: '🇩🇯', color1: '#0284c7', color2: '#15803d', shorts: '#ffffff', reputation: 46, natKeys: ['Dżibuti'], leagueCountries: [] },
+  { code: 'SO', name: 'Somalia', federation: 'SFF', confed: 'CAF', flag: '🇸🇴', color1: '#0284c7', color2: '#ffffff', shorts: '#0284c7', reputation: 45, natKeys: ['Somalia'], leagueCountries: [] },
+  { code: 'SS', name: 'Sudan Południowy', federation: 'SSFA', confed: 'CAF', flag: '🇸🇸', color1: '#111827', color2: '#dc2626', shorts: '#15803d', reputation: 51, natKeys: ['Sudan Południowy'], leagueCountries: [] },
+  { code: 'ER', name: 'Erytrea', federation: 'ENFF', confed: 'CAF', flag: '🇪🇷', color1: '#dc2626', color2: '#0284c7', shorts: '#15803d', reputation: 46, natKeys: ['Erytrea'], leagueCountries: [] },
+  { code: 'ST', name: 'Wyspy Św. Tomasza', federation: 'FSF', confed: 'CAF', flag: '🇸🇹', color1: '#15803d', color2: '#facc15', shorts: '#111827', reputation: 47, natKeys: ['Wyspy Św. Tomasza'], leagueCountries: [] },
+  // AFC (39)
   { code: 'JP', name: 'Japonia', federation: 'JFA', confed: 'AFC', flag: '🇯🇵', color1: '#1d4ed8', color2: '#ffffff', shorts: '#1d4ed8', reputation: 80, natKeys: ['Japonia'], leagueCountries: [] },
   { code: 'KR', name: 'Korea Płd.', federation: 'KFA', confed: 'AFC', flag: '🇰🇷', color1: '#dc2626', color2: '#111827', shorts: '#111827', reputation: 78, natKeys: ['Korea Płd.', 'Korea Południowa'], leagueCountries: [] },
   { code: 'AU', name: 'Australia', federation: 'FA', confed: 'AFC', flag: '🇦🇺', color1: '#facc15', color2: '#15803d', shorts: '#15803d', reputation: 75, natKeys: ['Australia'], leagueCountries: [] },
+  { code: 'IR', name: 'Iran', federation: 'FFIRI', confed: 'AFC', flag: '🇮🇷', color1: '#ffffff', color2: '#dc2626', shorts: '#ffffff', reputation: 77, natKeys: ['Iran'], leagueCountries: [] },
+  { code: 'SA', name: 'Arabia Saudyjska', federation: 'SAFF', confed: 'AFC', flag: '🇸🇦', color1: '#15803d', color2: '#ffffff', shorts: '#15803d', reputation: 73, natKeys: ['Arabia Saudyjska'], leagueCountries: [] },
+  { code: 'QA', name: 'Katar', federation: 'QFA', confed: 'AFC', flag: '🇶🇦', color1: '#7f1d1d', color2: '#ffffff', shorts: '#7f1d1d', reputation: 72, natKeys: ['Katar'], leagueCountries: [] },
+  { code: 'IQ', name: 'Irak', federation: 'IFA', confed: 'AFC', flag: '🇮🇶', color1: '#15803d', color2: '#ffffff', shorts: '#ffffff', reputation: 70, natKeys: ['Irak'], leagueCountries: [] },
+  { code: 'UZ', name: 'Uzbekistan', federation: 'UFA', confed: 'AFC', flag: '🇺🇿', color1: '#0284c7', color2: '#15803d', shorts: '#ffffff', reputation: 71, natKeys: ['Uzbekistan'], leagueCountries: [] },
+  { code: 'AE', name: 'ZEA', federation: 'UAEFA', confed: 'AFC', flag: '🇦🇪', color1: '#ffffff', color2: '#dc2626', shorts: '#15803d', reputation: 69, natKeys: ['ZEA'], leagueCountries: [] },
+  { code: 'JO', name: 'Jordania', federation: 'JFA', confed: 'AFC', flag: '🇯🇴', color1: '#ffffff', color2: '#dc2626', shorts: '#111827', reputation: 68, natKeys: ['Jordania'], leagueCountries: [] },
+  { code: 'OM', name: 'Oman', federation: 'OFA', confed: 'AFC', flag: '🇴🇲', color1: '#dc2626', color2: '#15803d', shorts: '#dc2626', reputation: 67, natKeys: ['Oman'], leagueCountries: [] },
+  { code: 'BH', name: 'Bahrajn', federation: 'BFA', confed: 'AFC', flag: '🇧🇭', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 66, natKeys: ['Bahrajn'], leagueCountries: [] },
+  { code: 'CN', name: 'Chiny', federation: 'CFA', confed: 'AFC', flag: '🇨🇳', color1: '#dc2626', color2: '#facc15', shorts: '#dc2626', reputation: 66, natKeys: ['Chiny'], leagueCountries: [] },
+  { code: 'SY', name: 'Syria', federation: 'SFA', confed: 'AFC', flag: '🇸🇾', color1: '#dc2626', color2: '#111827', shorts: '#dc2626', reputation: 64, natKeys: ['Syria'], leagueCountries: [] },
+  { code: 'PS', name: 'Palestyna', federation: 'PFA', confed: 'AFC', flag: '🇵🇸', color1: '#15803d', color2: '#dc2626', shorts: '#111827', reputation: 64, natKeys: ['Palestyna'], leagueCountries: [] },
+  { code: 'LB', name: 'Liban', federation: 'LFA', confed: 'AFC', flag: '🇱🇧', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 61, natKeys: ['Liban'], leagueCountries: [] },
+  { code: 'TH', name: 'Tajlandia', federation: 'FAT', confed: 'AFC', flag: '🇹🇭', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 63, natKeys: ['Tajlandia'], leagueCountries: [] },
+  { code: 'VN', name: 'Wietnam', federation: 'VFF', confed: 'AFC', flag: '🇻🇳', color1: '#dc2626', color2: '#facc15', shorts: '#dc2626', reputation: 62, natKeys: ['Wietnam'], leagueCountries: [] },
+  { code: 'ID', name: 'Indonezja', federation: 'PSSI', confed: 'AFC', flag: '🇮🇩', color1: '#dc2626', color2: '#ffffff', shorts: '#ffffff', reputation: 62, natKeys: ['Indonezja'], leagueCountries: [] },
+  { code: 'MY', name: 'Malezja', federation: 'FAM', confed: 'AFC', flag: '🇲🇾', color1: '#facc15', color2: '#111827', shorts: '#111827', reputation: 60, natKeys: ['Malezja'], leagueCountries: [] },
+  { code: 'PH', name: 'Filipiny', federation: 'PFF', confed: 'AFC', flag: '🇵🇭', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 57, natKeys: ['Filipiny'], leagueCountries: [] },
+  { code: 'IN', name: 'Indie', federation: 'AIFF', confed: 'AFC', flag: '🇮🇳', color1: '#0284c7', color2: '#f97316', shorts: '#0284c7', reputation: 60, natKeys: ['Indie'], leagueCountries: [] },
+  { code: 'KW', name: 'Kuwejt', federation: 'KFA', confed: 'AFC', flag: '🇰🇼', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 58, natKeys: ['Kuwejt'], leagueCountries: [] },
+  { code: 'TJ', name: 'Tadżykistan', federation: 'FFT', confed: 'AFC', flag: '🇹🇯', color1: '#dc2626', color2: '#15803d', shorts: '#ffffff', reputation: 63, natKeys: ['Tadżykistan'], leagueCountries: [] },
+  { code: 'KG', name: 'Kirgistan', federation: 'KFU', confed: 'AFC', flag: '🇰🇬', color1: '#dc2626', color2: '#facc15', shorts: '#dc2626', reputation: 61, natKeys: ['Kirgistan'], leagueCountries: [] },
+  { code: 'TM', name: 'Turkmenistan', federation: 'TFF', confed: 'AFC', flag: '🇹🇲', color1: '#15803d', color2: '#dc2626', shorts: '#15803d', reputation: 55, natKeys: ['Turkmenistan'], leagueCountries: [] },
+  { code: 'KP', name: 'Korea Płn.', federation: 'DPRKFA', confed: 'AFC', flag: '🇰🇵', color1: '#dc2626', color2: '#1d4ed8', shorts: '#dc2626', reputation: 61, natKeys: ['Korea Płn.', 'Korea Północna'], leagueCountries: [] },
+  { code: 'YE', name: 'Jemen', federation: 'YFA', confed: 'AFC', flag: '🇾🇪', color1: '#dc2626', color2: '#111827', shorts: '#ffffff', reputation: 52, natKeys: ['Jemen'], leagueCountries: [] },
+  { code: 'SG', name: 'Singapur', federation: 'FAS', confed: 'AFC', flag: '🇸🇬', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 53, natKeys: ['Singapur'], leagueCountries: [] },
+  { code: 'HK', name: 'Hongkong', federation: 'HKFA', confed: 'AFC', flag: '🇭🇰', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 54, natKeys: ['Hongkong'], leagueCountries: [] },
+  { code: 'TW', name: 'Tajwan', federation: 'CTFA', confed: 'AFC', flag: '🇹🇼', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 51, natKeys: ['Tajwan'], leagueCountries: [] },
+  { code: 'MM', name: 'Mjanma', federation: 'MFF', confed: 'AFC', flag: '🇲🇲', color1: '#dc2626', color2: '#facc15', shorts: '#15803d', reputation: 50, natKeys: ['Mjanma'], leagueCountries: [] },
+  { code: 'KH', name: 'Kambodża', federation: 'FFC', confed: 'AFC', flag: '🇰🇭', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 49, natKeys: ['Kambodża'], leagueCountries: [] },
+  { code: 'LA', name: 'Laos', federation: 'LFF', confed: 'AFC', flag: '🇱🇦', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 46, natKeys: ['Laos'], leagueCountries: [] },
+  { code: 'NP', name: 'Nepal', federation: 'ANFA', confed: 'AFC', flag: '🇳🇵', color1: '#dc2626', color2: '#1d4ed8', shorts: '#dc2626', reputation: 48, natKeys: ['Nepal'], leagueCountries: [] },
+  { code: 'BD', name: 'Bangladesz', federation: 'BFF', confed: 'AFC', flag: '🇧🇩', color1: '#15803d', color2: '#dc2626', shorts: '#15803d', reputation: 47, natKeys: ['Bangladesz'], leagueCountries: [] },
+  { code: 'AF', name: 'Afganistan', federation: 'AFF', confed: 'AFC', flag: '🇦🇫', color1: '#dc2626', color2: '#111827', shorts: '#15803d', reputation: 51, natKeys: ['Afganistan'], leagueCountries: [] },
+  { code: 'MV', name: 'Malediwy', federation: 'FAM', confed: 'AFC', flag: '🇲🇻', color1: '#dc2626', color2: '#15803d', shorts: '#dc2626', reputation: 48, natKeys: ['Malediwy'], leagueCountries: [] },
+  { code: 'MN', name: 'Mongolia', federation: 'MFF', confed: 'AFC', flag: '🇲🇳', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 45, natKeys: ['Mongolia'], leagueCountries: [] },
+  // OFC (9)
+  { code: 'NZ', name: 'Nowa Zelandia', federation: 'NZF', confed: 'OFC', flag: '🇳🇿', color1: '#ffffff', color2: '#111827', shorts: '#111827', reputation: 68, natKeys: ['Nowa Zelandia'], leagueCountries: [] },
+  { code: 'FJ', name: 'Fidżi', federation: 'FFA', confed: 'OFC', flag: '🇫🇯', color1: '#ffffff', color2: '#0284c7', shorts: '#111827', reputation: 52, natKeys: ['Fidżi'], leagueCountries: [] },
+  { code: 'PG', name: 'Papua-Nowa Gwinea', federation: 'PNGFA', confed: 'OFC', flag: '🇵🇬', color1: '#dc2626', color2: '#111827', shorts: '#111827', reputation: 50, natKeys: ['Papua-Nowa Gwinea'], leagueCountries: [] },
+  { code: 'SB', name: 'Wyspy Salomona', federation: 'SIFF', confed: 'OFC', flag: '🇸🇧', color1: '#facc15', color2: '#15803d', shorts: '#1d4ed8', reputation: 51, natKeys: ['Wyspy Salomona'], leagueCountries: [] },
+  { code: 'VU', name: 'Vanuatu', federation: 'VFF', confed: 'OFC', flag: '🇻🇺', color1: '#facc15', color2: '#15803d', shorts: '#111827', reputation: 49, natKeys: ['Vanuatu'], leagueCountries: [] },
+  { code: 'NC', name: 'Nowa Kaledonia', federation: 'FCF', confed: 'OFC', flag: '🇳🇨', color1: '#111827', color2: '#dc2626', shorts: '#111827', reputation: 50, natKeys: ['Nowa Kaledonia'], leagueCountries: [] },
+  { code: 'PF', name: 'Tahiti', federation: 'FTF', confed: 'OFC', flag: '🇵🇫', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 51, natKeys: ['Tahiti', 'Polinezja Francuska'], leagueCountries: [] },
+  { code: 'WS', name: 'Samoa', federation: 'FFS', confed: 'OFC', flag: '🇼🇸', color1: '#1d4ed8', color2: '#dc2626', shorts: '#1d4ed8', reputation: 44, natKeys: ['Samoa'], leagueCountries: [] },
+  { code: 'TO', name: 'Tonga', federation: 'TFA', confed: 'OFC', flag: '🇹🇴', color1: '#dc2626', color2: '#ffffff', shorts: '#dc2626', reputation: 43, natKeys: ['Tonga'], leagueCountries: [] },
 ];
 
 export const NATION_MAP: Record<string, NationalTeamDef> = Object.fromEntries(
@@ -153,6 +297,174 @@ export function getAllWorldPlayers(state: CareerState): Array<{ player: Player; 
   return out;
 }
 
+const CONFED_NAME_POOLS: Record<
+  NationalTeamDef['confed'],
+  { first: string[]; last: string[] }
+> = {
+  UEFA: {
+    first: [
+      'Luka', 'Marko', 'Aleksandar', 'Nikola', 'Stefan', 'Dario', 'Marek', 'Tomas',
+      'Viktor', 'Artur', 'Andrei', 'Vlad', 'Ion', 'Petar', 'Risto', 'Kristian',
+      'Henrik', 'Daniel', 'Martin', 'Alex', 'David', 'Marco', 'Filip', 'Kevin',
+      'Georgi', 'Dimitar', 'Igor', 'Radoslav', 'Bozhidar', 'Sven',
+    ],
+    last: [
+      'Novak', 'Kovac', 'Popov', 'Ivanov', 'Petrov', 'Markovic', 'Georgiev', 'Rusu',
+      'Munteanu', 'Sokolov', 'Kuznetsov', 'Varga', 'Toth', 'Bauer', 'Keller', 'Camilleri',
+      'Borg', 'Vella', 'Zammit', 'Kull', 'Tamm', 'Berzins', 'Ozols', 'Kazlauskas',
+      'Hoxha', 'Krasniqi', 'Jansen', 'De Vries', 'Rossi', 'Silva',
+    ],
+  },
+  CONMEBOL: {
+    first: [
+      'Mateo', 'Santiago', 'Diego', 'Carlos', 'Luis', 'Andres', 'Gabriel', 'Lucas',
+      'Fernando', 'Juan', 'Jose', 'Miguel', 'Rafael', 'Tomas', 'Joaquin', 'Nicolas',
+      'Agustin', 'Cristian', 'Fabian', 'Pedro', 'Hector', 'Oscar', 'Ramiro', 'Bruno',
+    ],
+    last: [
+      'Gonzalez', 'Rodriguez', 'Gomez', 'Fernandez', 'Lopez', 'Diaz', 'Martinez', 'Perez',
+      'Sanchez', 'Romero', 'Torres', 'Flores', 'Benitez', 'Rojas', 'Acosta', 'Herrera',
+      'Vargas', 'Castillo', 'Mendoza', 'Salazar', 'Chavez', 'Quispe', 'Moreno', 'Cardenas',
+    ],
+  },
+  CONCACAF: {
+    first: [
+      'Devon', 'Andre', 'Kemar', 'Shamar', 'Jermaine', 'Ricardo', 'Carlos', 'Marvin',
+      'Luis', 'Jose', 'Kevin', 'Bryan', 'Anthony', 'Marcus', 'Tyrone', 'Rohan',
+      'Darius', 'Jamal', 'Kieran', 'Brandon', 'Michael', 'Daniel', 'Omar', 'Rafael',
+    ],
+    last: [
+      'Williams', 'Brown', 'Smith', 'Johnson', 'Thomas', 'Campbell', 'Clarke', 'Henry',
+      'Grant', 'Reid', 'Gordon', 'Francis', 'Baptiste', 'Joseph', 'Pierre', 'Charles',
+      'Ramirez', 'Hernandez', 'Castillo', 'Morales', 'Mejia', 'Rivera', 'Reyes', 'Cruz',
+    ],
+  },
+  CAF: {
+    first: [
+      'Moussa', 'Ibrahim', 'Amadou', 'Youssef', 'Mohamed', 'Samuel', 'Emmanuel', 'Kwame',
+      'Kofi', 'Sadio', 'Ismail', 'Abdou', 'Karim', 'Oumar', 'Bamba', 'Tarik',
+      'Tendai', 'Kudzai', 'Patrick', 'Joseph', 'Daniel', 'Victor', 'Denis', 'Caleb',
+    ],
+    last: [
+      'Diallo', 'Traore', 'Konate', 'Coulibaly', 'Camara', 'Toure', 'Diop', 'Ndiaye',
+      'Mensah', 'Boateng', 'Osei', 'Appiah', 'Mendy', 'Keita', 'Sylla', 'Cisse',
+      'Banda', 'Phiri', 'Moyo', 'Nkosi', 'Dlamini', 'Kamara', 'Sesay', 'Hassan',
+    ],
+  },
+  AFC: {
+    first: [
+      'Ali', 'Hassan', 'Omar', 'Ahmed', 'Tariq', 'Yousef', 'Khalid', 'Fahad',
+      'Saeed', 'Nasser', 'Hiroshi', 'Kenji', 'Min-jun', 'Wei', 'Jun', 'Arif',
+      'Rizky', 'Budi', 'Nguyen', 'Chan', 'Aung', 'Sunil', 'Rohan', 'Bilal',
+    ],
+    last: [
+      'Al-Mansoor', 'Al-Harbi', 'Al-Qarni', 'Al-Shehri', 'Hassan', 'Hussain', 'Karimov', 'Akhmedov',
+      'Tanaka', 'Sato', 'Kim', 'Park', 'Wang', 'Li', 'Zhang', 'Pratama',
+      'Santos', 'Reyes', 'Singh', 'Sharma', 'Rahman', 'Hossain', 'Tran', 'Le',
+    ],
+  },
+  OFC: {
+    first: [
+      'Liam', 'Noah', 'Callum', 'Ethan', 'Jack', 'Sam', 'Roy', 'Krishna',
+      'Micah', 'Joses', 'Brian', 'Tommy', 'Kori', 'Gagame', 'Ratu', 'Tevita',
+      'Sione', 'Viliami', 'Manoa', 'Peter', 'David', 'Ben', 'Toby', 'Mark',
+    ],
+    last: [
+      'Wood', 'Smith', 'Brown', 'Taylor', 'Wilson', 'Raju', 'Naidu', 'Singh',
+      'Krishna', 'Kaltack', 'Tangis', 'Lea’alafa', 'Feni', 'Totori', 'Kauka', 'Wai',
+      'Tupou', 'Fale', 'Moli', 'Niko', 'Keli', 'Tama', 'Roa', 'Pita',
+    ],
+  },
+};
+
+function hashNationCode(code: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < code.length; i++) {
+    h ^= code.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h % 9000);
+}
+
+function buildFallbackNationPlayers(
+  def: NationalTeamDef,
+  existing: Array<{ player: Player; clubId: string }>,
+  seenNames: Set<string>
+): Array<{ player: Player; clubId: string }> {
+  const pool = CONFED_NAME_POOLS[def.confed] || CONFED_NAME_POOLS.UEFA;
+  const seed = hashNationCode(def.code);
+  const targets: Array<{ p: Player['p']; need: number }> = [
+    { p: 'B', need: 3 },
+    { p: 'O', need: 7 },
+    { p: 'P', need: 8 },
+    { p: 'N', need: 6 },
+  ];
+  const counts: Record<Player['p'], number> = { B: 0, O: 0, P: 0, N: 0 };
+  existing.forEach(({ player }) => {
+    counts[player.p] = (counts[player.p] || 0) + 1;
+  });
+
+  const posDetails: Record<Player['p'], Player['posDetail'][]> = {
+    B: ['BR'],
+    O: ['ŚO', 'LO', 'PO'],
+    P: ['ŚP', 'ŚPD', 'ŚPO'],
+    N: ['N', 'LS', 'PS'],
+  };
+
+  const extras: Array<{ player: Player; clubId: string }> = [];
+  let cursor = 0;
+  let totalNow = existing.length;
+
+  for (const { p, need } of targets) {
+    while (counts[p] < need || (totalNow < 24 && p === 'P' && counts[p] < 10)) {
+      const fIdx = (seed + cursor * 7 + p.charCodeAt(0)) % pool.first.length;
+      const lIdx = (seed + cursor * 13 + p.charCodeAt(0) * 3) % pool.last.length;
+      let fullName = `${pool.first[fIdx]} ${pool.last[lIdx]}`;
+      if (seenNames.has(norm(fullName))) {
+        fullName = `${pool.first[(fIdx + 1) % pool.first.length]} ${pool.last[(lIdx + cursor + 1) % pool.last.length]}`;
+      }
+      const key = norm(fullName);
+      if (seenNames.has(key)) {
+        cursor++;
+        continue;
+      }
+      seenNames.add(key);
+
+      const ovrOffset = ((seed + cursor * 5) % 9) - 4; // -4..+4
+      const ovr = Math.max(44, Math.min(86, def.reputation + ovrOffset));
+      const age = 19 + ((seed + cursor * 3) % 14); // 19..32
+      const pot = Math.min(89, ovr + (age <= 23 ? 5 : age <= 26 ? 2 : 0));
+      const details = posDetails[p];
+      const posDetail = details[cursor % details.length];
+      const id = 8_000_000 + seed * 100 + cursor;
+
+      extras.push({
+        clubId: 'EXT',
+        player: {
+          id,
+          n: fullName,
+          p,
+          posDetail,
+          nat: def.natKeys[0] || def.name,
+          a: age,
+          o: ovr,
+          pot,
+          f: 100,
+          inj: 0,
+          num: 1 + (cursor % 25),
+        },
+      });
+      counts[p]++;
+      totalNow++;
+      cursor++;
+      if (totalNow >= 25) break;
+    }
+    if (totalNow >= 25) break;
+  }
+
+  return extras;
+}
+
 export function getEligibleNationPlayers(
   state: CareerState,
   nationCode: string
@@ -176,6 +488,11 @@ export function getEligibleNationPlayers(
     seenNames.add(key);
     out.push({ player, clubId: 'EXT' });
   });
+
+  // Only fill smaller nations that lack a full 23-player real pool
+  if (out.length < 23) {
+    out.push(...buildFallbackNationPlayers(def, out, seenNames));
+  }
 
   return out.sort((a, b) => b.player.o - a.player.o);
 }
@@ -932,7 +1249,23 @@ export function getNextIntlOpponent(intl: IntlState): {
   };
 }
 
-export function createIntlMatch(state: CareerState): { match: MatchState; nextState: CareerState } {
+export function getIntlMatchSquad(state: CareerState): Player[] {
+  if (!state.intl) return [];
+  const myDef = getNation(state.intl.nationCode);
+  const myId = `NAT:${myDef.code}`;
+  if (state.mode === 'national') {
+    return state.squads[state.club] || [];
+  }
+  if (state.squads[myId] && state.squads[myId].length >= 20) {
+    return state.squads[myId];
+  }
+  return buildNationSquad(state, myDef.code);
+}
+
+export function createIntlMatch(
+  state: CareerState,
+  overrideXI?: Array<number | null>
+): { match: MatchState; nextState: CareerState } {
   const nextState = structuredClone(state);
   const intl = nextState.intl!;
   const myDef = getNation(intl.nationCode);
@@ -960,13 +1293,23 @@ export function createIntlMatch(state: CareerState): { match: MatchState; nextSt
     });
   };
 
+  const sanitizeXI = (candidate: Array<number | null>) => {
+    const usedIds = new Set<number>();
+    return candidate.map((id) => {
+      if (id === null || usedIds.has(id)) return null;
+      const p = mySquad.find((x) => x.id === id);
+      if (!p || p.inj || p.susp) return null;
+      usedIds.add(id);
+      return id;
+    });
+  };
+
   const myOn =
-    nextState.mode === 'national' && nextState.xi.filter(Boolean).length === 11
-      ? nextState.xi.map((id) => {
-          const p = mySquad.find((x) => x.id === id);
-          return p && !p.inj && !p.susp ? id : null;
-        })
-      : pickBestXI(mySquad);
+    overrideXI && overrideXI.length === 11
+      ? sanitizeXI(overrideXI)
+      : nextState.mode === 'national' && nextState.xi.filter(Boolean).length === 11
+        ? sanitizeXI(nextState.xi)
+        : pickBestXI(mySquad);
 
   const used = new Set(myOn.filter((x): x is number => x !== null));
   myOn.forEach((id, i) => {

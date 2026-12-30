@@ -43,9 +43,9 @@ export function initNationsLeagueDivisions(): Record<string, NationsLeagueDiv> {
   const sorted = [...NATIONAL_TEAMS].sort((a, b) => b.reputation - a.reputation);
   const map: Record<string, NationsLeagueDiv> = {};
   sorted.forEach((n, idx) => {
-    if (idx < 14) map[n.code] = 'A';
-    else if (idx < 28) map[n.code] = 'B';
-    else if (idx < 43) map[n.code] = 'C';
+    if (idx < 20) map[n.code] = 'A';
+    else if (idx < 52) map[n.code] = 'B';
+    else if (idx < 100) map[n.code] = 'C';
     else map[n.code] = 'D';
   });
   return map;
@@ -126,6 +126,7 @@ export function getCycleTournamentTitle(
     if (def.confed === 'CAF') return 'Puchar Narodów Afryki';
     if (def.confed === 'AFC') return 'Puchar Azji';
     if (def.confed === 'CONCACAF') return 'Złoty Puchar CONCACAF';
+    if (def.confed === 'OFC') return 'Puchar Narodów Oceanii';
     return 'EURO — Mistrzostwa Europy';
   }
   return 'Mistrzostwa Świata (Mundial)';

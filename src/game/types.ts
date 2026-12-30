@@ -182,7 +182,7 @@ export interface NationalTeamDef {
   code: string;
   name: string;
   federation: string;
-  confed: 'UEFA' | 'CONMEBOL' | 'CONCACAF' | 'AFC' | 'CAF';
+  confed: 'UEFA' | 'CONMEBOL' | 'CONCACAF' | 'AFC' | 'CAF' | 'OFC';
   flag: string;
   color1: string;
   color2: string;
@@ -697,6 +697,22 @@ export type AttackFocus = 'center' | 'left' | 'right' | 'wings';
 export type DefLineLevel = 'low' | 'mid' | 'high';
 export type PressLevel = 'save' | 'balanced' | 'gegenpress';
 
+export interface SavedLineupSnapshot {
+  xi: Array<number | null>;
+  bench?: number[];
+  form: FormKey;
+  style: PresetStyle | 'Własny';
+  ins: [number, number, number, number];
+  tacticMode?: TacticMode;
+  customCoords?: Record<number, PitchCoord>;
+  roles: Record<number, string>;
+}
+
+export interface SavedLineupPreset extends SavedLineupSnapshot {
+  id: string;
+  name: string;
+}
+
 export interface CareerState {
   club: string;
   league: number;
@@ -706,6 +722,8 @@ export interface CareerState {
   squads: Record<string, Player[]>;
   xi: Array<number | null>;
   bench?: number[];
+  preMatchBackup?: SavedLineupSnapshot | null;
+  lineupPresets?: SavedLineupPreset[];
   form: FormKey;
   style: PresetStyle | 'Własny';
   ins: [number, number, number, number];

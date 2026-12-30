@@ -213,7 +213,7 @@ export function ClubSelect({ onSelectClub, onSelectNation, onOpenDataPacks }: Cl
                 Wybierz reprezentację narodową ({NATIONAL_TEAMS.length})
               </span>
               <div className="flex flex-wrap items-center gap-1 p-1 bg-[#12161e] border border-[#262e3d] rounded-lg">
-                {(['ALL', 'UEFA', 'CONMEBOL', 'CAF', 'CONCACAF', 'AFC'] as const).map((cf) => (
+                {(['ALL', 'UEFA', 'CONMEBOL', 'CAF', 'CONCACAF', 'AFC', 'OFC'] as const).map((cf) => (
                   <button
                     key={cf}
                     type="button"

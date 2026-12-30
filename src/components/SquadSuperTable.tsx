@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Bookmark,
   BriefcaseMedical,
   Building2,
   ClipboardList,
@@ -62,6 +63,7 @@ import type {
 import { BottomSheet } from './BottomSheet';
 import { ClubBadge } from './ClubBadge';
 import { FormArrowBadge } from './MomentumBadge';
+import { LineupPresetsSheet } from './LineupPresetsSheet';
 import { PlayerDetailSheet } from './PlayerDetailSheet';
 import { SellNegotiationModal } from './SellNegotiationModal';
 import { SquadView } from './SquadView';
@@ -154,6 +156,7 @@ export function SquadSuperTable({
   const [sortBy, setSortBy] = useState<'pos' | 'ovr' | 'goals' | 'assists' | 'age' | 'val'>('pos');
   const [showTacticsModal, setShowTacticsModal] = useState(false);
   const [showQuickMenu, setShowQuickMenu] = useState(false);
+  const [showPresetsSheet, setShowPresetsSheet] = useState(false);
   const [previewPlayer, setPreviewPlayer] = useState<Player | null>(null);
   const [sellTarget, setSellTarget] = useState<Player | null>(null);
   const [numEditPlayer, setNumEditPlayer] = useState<Player | null>(null);
@@ -391,7 +394,7 @@ export function SquadSuperTable({
 
       {/* Filter, Sort & Section Headers */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 p-0.5 rounded-xl bg-[#131822] border border-white/10 overflow-x-auto no-scrollbar">
             {(
               [
@@ -417,19 +420,29 @@ export function SquadSuperTable({
             ))}
           </div>
 
-          <select
-            aria-label="Sortuj kadrę"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="h-9 px-2.5 rounded-xl bg-[#131822] border border-white/10 text-xs text-[#f4f7f5] shrink-0"
-          >
-            <option value="pos">Pozycja</option>
-            <option value="ovr">OVR ↓</option>
-            <option value="goals">Gole ↓</option>
-            <option value="assists">Asysty ↓</option>
-            <option value="age">Wiek ↑</option>
-            <option value="val">Wartość ↓</option>
-          </select>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowPresetsSheet(true)}
+              className="h-9 px-2.5 rounded-xl bg-[#131822] hover:bg-[#1a2232] border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+            >
+              <Bookmark size={13} />
+              <span>Składy{(state.lineupPresets?.length || 0) > 0 ? ` (${state.lineupPresets?.length})` : ''}</span>
+            </button>
+            <select
+              aria-label="Sortuj kadrę"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              className="h-9 px-2.5 rounded-xl bg-[#131822] border border-white/10 text-xs text-[#f4f7f5] shrink-0"
+            >
+              <option value="pos">Pozycja</option>
+              <option value="ovr">OVR ↓</option>
+              <option value="goals">Gole ↓</option>
+              <option value="assists">Asysty ↓</option>
+              <option value="age">Wiek ↑</option>
+              <option value="val">Wartość ↓</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -763,6 +776,17 @@ export function SquadSuperTable({
             type="button"
             onClick={() => {
               setShowQuickMenu(false);
+              setShowPresetsSheet(true);
+            }}
+            className="h-12 px-3 rounded-xl bg-white/8 border border-white/12 text-[#f4f7f5] text-xs font-bold flex items-center gap-2"
+          >
+            <Bookmark size={16} className="text-[#A3E635]" />
+            Składy ({state.lineupPresets?.length || 0})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowQuickMenu(false);
               onOpenKits();
             }}
             className="h-12 px-3 rounded-xl bg-white/8 border border-white/12 text-[#f4f7f5] text-xs font-semibold flex items-center gap-2"
@@ -1028,6 +1052,13 @@ export function SquadSuperTable({
           </div>
         )}
       </BottomSheet>
+
+      <LineupPresetsSheet
+        open={showPresetsSheet}
+        state={state}
+        onChange={onChange}
+        onClose={() => setShowPresetsSheet(false)}
+      />
     </div>
   );
 }

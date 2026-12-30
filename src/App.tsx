@@ -33,6 +33,7 @@ import type {
   MatchEvent,
   MatchState,
   Player,
+  SavedLineupSnapshot,
   SellDemand,
 } from './game/types';
 import { ClubBadge } from './components/ClubBadge';
@@ -48,6 +49,8 @@ import { TableView } from './components/TableView';
 import { SocialView } from './components/SocialView';
 import { NationalView } from './components/NationalView';
 import { MatchView } from './components/MatchView';
+import { PreMatchLineupModal } from './components/PreMatchLineupModal';
+import type { PreMatchConfirmPayload } from './components/PreMatchLineupModal';
 import { KitEditorModal } from './components/KitEditorModal';
 import { DeadlineDayModal } from './components/DeadlineDayModal';
 import { ConfettiOverlay } from './components/ConfettiOverlay';
@@ -63,6 +66,40 @@ import {
   saveCareerState,
 } from './game/saveManager';
 
+function captureLineupSnapshot(s: CareerState): SavedLineupSnapshot {
+  return {
+    xi: [...s.xi],
+    bench: s.bench ? [...s.bench] : undefined,
+    form: s.form,
+    style: s.style,
+    ins: [s.ins[0], s.ins[1], s.ins[2], s.ins[3]],
+    tacticMode: s.tacticMode,
+    customCoords: s.customCoords ? structuredClone(s.customCoords) : undefined,
+    roles: { ...(s.roles || {}) },
+  };
+}
+
+function restoreLineupSnapshot(s: CareerState, snap: SavedLineupSnapshot): CareerState {
+  const squadIds = new Set((s.squads[s.club] || []).map((p) => p.id));
+  const restoredXI = snap.xi.map((id) => (id !== null && squadIds.has(id) ? id : null));
+  const restoredBench = snap.bench
+    ? snap.bench.filter((id) => squadIds.has(id))
+    : undefined;
+
+  return {
+    ...s,
+    xi: restoredXI,
+    bench: restoredBench ?? s.bench,
+    form: snap.form,
+    style: snap.style,
+    ins: [snap.ins[0], snap.ins[1], snap.ins[2], snap.ins[3]],
+    tacticMode: snap.tacticMode,
+    customCoords: snap.customCoords ? structuredClone(snap.customCoords) : s.customCoords,
+    roles: { ...(snap.roles || {}) },
+    preMatchBackup: null,
+  };
+}
+
 export default function App() {
   const [activeSlotId, setActiveSlotId] = useState<string>(() => {
     return getActiveSlotId();
@@ -70,10 +107,19 @@ export default function App() {
 
   const [state, setState] = useState<CareerState | null>(() => {
     const slotId = getActiveSlotId();
-    return loadCareerState(slotId);
+    const loaded = loadCareerState(slotId);
+    if (loaded?.preMatchBackup) {
+      return restoreLineupSnapshot(loaded, loaded.preMatchBackup);
+    }
+    return loaded;
   });
   const [tab, setTab] = useState(1);
   const [match, setMatch] = useState<MatchState | null>(null);
+  const [pendingMatch, setPendingMatch] = useState<
+    | { kind: 'club'; fixture: [string, string] }
+    | { kind: 'intl' }
+    | null
+  >(null);
   const [err, setErr] = useState('');
   const [showKits, setShowKits] = useState(false);
   const [showDeadline, setShowDeadline] = useState(false);
@@ -96,8 +142,12 @@ export default function App() {
 
   const handleQuitToMenu = () => {
     if (state) {
-      saveCareerState(activeSlotId, state);
+      const toSave = state.preMatchBackup
+        ? restoreLineupSnapshot(state, state.preMatchBackup)
+        : state;
+      saveCareerState(activeSlotId, toSave);
     }
+    setPendingMatch(null);
     setState(null);
   };
 
@@ -121,7 +171,7 @@ export default function App() {
 
   // Allow Q / E keyboard switching between FC top console tabs
   useEffect(() => {
-    if (!state || match || showKits || showDeadline) return;
+    if (!state || match || pendingMatch || showKits || showDeadline) return;
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -141,14 +191,18 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state, match, showKits, showDeadline, navItems]);
+  }, [state, match, pendingMatch, showKits, showDeadline, navItems]);
 
   if (!state) {
     return (
       <TitleScreenManager
         onStartGame={(nextState, slotId) => {
           if (slotId) setActiveSlotId(slotId);
-          setState(nextState);
+          setState(
+            nextState.preMatchBackup
+              ? restoreLineupSnapshot(nextState, nextState.preMatchBackup)
+              : nextState
+          );
         }}
       />
     );
@@ -181,6 +235,15 @@ export default function App() {
     setShowKits(false);
   };
 
+  const handleRequestClubMatch = (fx: [string, string]) => {
+    if (state.intl?.callupPendingBreak) {
+      setTab(6);
+      setErr('Najpierw zatwierdź obowiązkowe powołania na przerwę reprezentacyjną.');
+      return;
+    }
+    setPendingMatch({ kind: 'club', fixture: fx });
+  };
+
   const handleStartIntlMatch = () => {
     if (!state.intl) return;
     if (state.intl.callupConfirmed === false || state.intl.callupPendingBreak) {
@@ -188,9 +251,51 @@ export default function App() {
       setErr('Przed rozpoczęciem zgrupowania musisz zatwierdzić powołania (23–26 zdrowych zawodników).');
       return;
     }
-    const { match: intlMatch, nextState } = createIntlMatch(state);
-    setState(nextState);
-    setMatch(intlMatch);
+    setPendingMatch({ kind: 'intl' });
+  };
+
+  const handleConfirmPreMatch = (payload: PreMatchConfirmPayload) => {
+    if (!pendingMatch) return;
+    const backup = state.preMatchBackup || captureLineupSnapshot(state);
+    const sameForm = payload.form === state.form;
+
+    if (pendingMatch.kind === 'intl') {
+      const tempState: CareerState = {
+        ...state,
+        form: payload.form,
+        style: payload.style,
+        ins: payload.ins,
+        ...(isNationalOnly
+          ? {
+              xi: payload.xi,
+              bench: payload.bench ?? state.bench,
+              tacticMode: sameForm ? state.tacticMode : 'fixed',
+              customCoords: sameForm ? state.customCoords : undefined,
+            }
+          : {}),
+        preMatchBackup: backup,
+      };
+      const { match: intlMatch, nextState } = createIntlMatch(tempState, payload.xi);
+      setState(nextState);
+      setMatch(intlMatch);
+      setPendingMatch(null);
+      return;
+    }
+
+    const tempState: CareerState = {
+      ...state,
+      xi: payload.xi,
+      bench: payload.bench ?? state.bench,
+      form: payload.form,
+      style: payload.style,
+      ins: payload.ins,
+      tacticMode: sameForm ? state.tacticMode : 'fixed',
+      customCoords: sameForm ? state.customCoords : undefined,
+      preMatchBackup: backup,
+    };
+    setState(tempState);
+    setMatch(startMatch(tempState, pendingMatch.fixture));
+    setPendingMatch(null);
   };
 
   const handleAcceptIntlOffer = (code: string) => {
@@ -210,13 +315,17 @@ export default function App() {
     ev: MatchEvent[],
     finishedMatch: MatchState
   ) => {
+    const backup = state.preMatchBackup;
     if (finishedMatch.isIntl) {
-      setState(advanceIntlAfterMatch(state, finishedMatch));
+      const advanced = advanceIntlAfterMatch(state, finishedMatch);
+      const restored = backup ? restoreLineupSnapshot(advanced, backup) : advanced;
+      setState(restored);
       setMatch(null);
       if (!isNationalOnly) setTab(6);
       return;
     }
-    const next = finishRound(state, home, away, ev, finishedMatch);
+    const rawNext = finishRound(state, home, away, ev, finishedMatch);
+    const next = backup ? restoreLineupSnapshot(rawNext, backup) : rawNext;
     setState(next);
     setMatch(null);
     if (next.intl?.callupPendingBreak) {
@@ -270,14 +379,7 @@ export default function App() {
       <OfficeView
         state={state}
         onChangeState={setState}
-        onStartMatch={(fx) => {
-          if (state.intl?.callupPendingBreak) {
-            setTab(6);
-            setErr('Najpierw zatwierdź obowiązkowe powołania na przerwę reprezentacyjną.');
-            return;
-          }
-          setMatch(startMatch(state, fx));
-        }}
+        onStartMatch={handleRequestClubMatch}
         onByeRound={() => {
           if (state.intl?.callupPendingBreak) {
             setTab(6);
@@ -325,14 +427,7 @@ export default function App() {
         onChange={setState}
         onSell={handleSell}
         windowOpen={openWindow}
-        onStartMatch={(fx) => {
-          if (state.intl?.callupPendingBreak) {
-            setTab(6);
-            setErr('Najpierw zatwierdź obowiązkowe powołania na przerwę reprezentacyjną.');
-            return;
-          }
-          setMatch(startMatch(state, fx));
-        }}
+        onStartMatch={handleRequestClubMatch}
         onStartIntlMatch={hasIntl ? handleStartIntlMatch : undefined}
         onOpenFacilities={() => setShowFacilities(true)}
         onOpenMenu={() => setTab(0)}
@@ -510,6 +605,21 @@ export default function App() {
         onClose={() => setShowDataPacks(false)}
         activeLeagueId={isNationalOnly ? undefined : state.league}
       />
+
+      {pendingMatch && (
+        <PreMatchLineupModal
+          key={`${pendingMatch.kind}-${pendingMatch.kind === 'club' ? pendingMatch.fixture.join('-') : state.intl?.nationCode || 'intl'}-${state.round}`}
+          open
+          state={state}
+          kind={pendingMatch.kind}
+          fixture={pendingMatch.kind === 'club' ? pendingMatch.fixture : undefined}
+          onCancel={() => setPendingMatch(null)}
+          onConfirm={handleConfirmPreMatch}
+          onSavePresets={(lineupPresets) =>
+            setState((prev) => (prev ? { ...prev, lineupPresets } : prev))
+          }
+        />
+      )}
 
       {clubTrophiesCelebration && clubTrophiesCelebration.length > 0 && (
         <>
