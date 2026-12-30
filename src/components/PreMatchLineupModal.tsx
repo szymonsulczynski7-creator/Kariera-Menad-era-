@@ -77,7 +77,8 @@ interface DragState {
   x: number;
   y: number;
   targetZone: 'bench' | 'reserves' | null;
-  targetBenchIdx: number | null;
+  targetBenchPlayerId: number | null;
+  overQuickDrop: boolean;
 }
 
 const QUICK_FORMATIONS: FormKey[] = ['4-3-3', '4-2-3-1', '4-4-2', '3-5-2'];
@@ -357,74 +358,175 @@ export function PreMatchLineupModal({
   const [showSaveInline, setShowSaveInline] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [dragState, setDragState] = useState<DragState | null>(null);
+  const [moveToast, setMoveToast] = useState<string | null>(null);
   const presets = state.lineupPresets || [];
 
-  // Refs for accurate pointer hit-testing & auto-scroll during touch drag
+  // Refs for accurate pointer hit-testing & smooth auto-scroll during touch drag
   const benchZoneRef = useRef<HTMLDivElement | null>(null);
   const reservesZoneRef = useRef<HTMLDivElement | null>(null);
+  const quickDropRef = useRef<HTMLDivElement | null>(null);
   const benchRowRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const dragStateRef = useRef<DragState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const playerMapRef = useRef<Map<number, Player>>(playerMap);
   const benchIdsRef = useRef<number[]>(benchIds);
 
   useEffect(() => {
     benchIdsRef.current = benchIds;
   }, [benchIds]);
 
-  const computeDropTarget = (x: number, y: number): { targetZone: 'bench' | 'reserves' | null; targetBenchIdx: number | null } => {
+  useEffect(() => {
+    playerMapRef.current = playerMap;
+  }, [playerMap]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = (msg: string) => {
+    setMoveToast(msg);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setMoveToast(null);
+      toastTimerRef.current = null;
+    }, 2200);
+  };
+
+  const computeDropTarget = (
+    x: number,
+    y: number,
+    from: 'bench' | 'reserves'
+  ): {
+    targetZone: 'bench' | 'reserves' | null;
+    targetBenchPlayerId: number | null;
+    overQuickDrop: boolean;
+  } => {
+    // 1. Highest priority: sticky floating quick-drop target bar
+    const qRect = quickDropRef.current?.getBoundingClientRect();
+    if (
+      qRect &&
+      y >= qRect.top - 16 &&
+      y <= qRect.bottom + 20 &&
+      x >= qRect.left - 24 &&
+      x <= qRect.right + 24
+    ) {
+      return {
+        targetZone: from === 'bench' ? 'reserves' : 'bench',
+        targetBenchPlayerId: null,
+        overQuickDrop: true,
+      };
+    }
+
     const benchRect = benchZoneRef.current?.getBoundingClientRect();
     const resRect = reservesZoneRef.current?.getBoundingClientRect();
 
-    if (benchRect && y >= benchRect.top - 12 && y <= benchRect.bottom + 8 && x >= benchRect.left - 24 && x <= benchRect.right + 24) {
-      let bestIdx: number | null = null;
-      const entries = Array.from(benchRowRefs.current.entries());
-      for (const [idx, el] of entries) {
+    // Non-overlapping midpoint split between Bench and Reserves containers
+    const hasBoth = Boolean(benchRect && resRect);
+    const splitY = hasBoth ? (benchRect!.bottom + resRect!.top) / 2 : Infinity;
+
+    const findBenchPlayerAtY = (): number | null => {
+      let bestId: number | null = null;
+      let bestDist = Infinity;
+      for (const [pid, el] of benchRowRefs.current.entries()) {
         const r = el.getBoundingClientRect();
-        if (y >= r.top && y <= r.bottom) {
-          bestIdx = idx;
-          break;
+        if (y >= r.top && y <= r.bottom) return pid;
+        const dist = Math.abs(y - (r.top + r.height / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = pid;
         }
       }
-      if (bestIdx === null && entries.length > 0) {
-        bestIdx = y < benchRect.top + 48 ? 0 : entries.length;
+      return bestId;
+    };
+
+    if (benchRect && x >= benchRect.left - 36 && x <= benchRect.right + 36) {
+      if (y >= benchRect.top - 28 && y < splitY && (hasBoth || y <= benchRect.bottom + 8)) {
+        return {
+          targetZone: 'bench',
+          targetBenchPlayerId: findBenchPlayerAtY(),
+          overQuickDrop: false,
+        };
       }
-      return { targetZone: 'bench', targetBenchIdx: bestIdx };
     }
 
-    if (resRect && y >= resRect.top - 8 && y <= resRect.bottom + 24 && x >= resRect.left - 24 && x <= resRect.right + 24) {
-      return { targetZone: 'reserves', targetBenchIdx: null };
+    if (resRect && x >= resRect.left - 36 && x <= resRect.right + 36) {
+      if (y >= (hasBoth ? splitY : resRect.top - 12) && y <= resRect.bottom + 48) {
+        return {
+          targetZone: 'reserves',
+          targetBenchPlayerId: null,
+          overQuickDrop: false,
+        };
+      }
     }
 
-    return { targetZone: null, targetBenchIdx: null };
+    // If dragging from bench and pulled well below the bench box (even before Reserves scrolls in)
+    if (from === 'bench' && benchRect && y > benchRect.bottom + 18) {
+      return { targetZone: 'reserves', targetBenchPlayerId: null, overQuickDrop: false };
+    }
+
+    // If dragging from reserves and pulled well above the reserves box (even before Bench scrolls in)
+    if (from === 'reserves' && resRect && y < resRect.top - 18) {
+      return { targetZone: 'bench', targetBenchPlayerId: findBenchPlayerAtY(), overQuickDrop: false };
+    }
+
+    return { targetZone: null, targetBenchPlayerId: null, overQuickDrop: false };
   };
 
   useEffect(() => {
     if (!dragState) return;
 
     const scrollContainer = benchZoneRef.current?.closest('.overflow-y-auto') as HTMLElement | null;
+    let rafId: number | null = null;
+
+    const runAutoScroll = () => {
+      const current = dragStateRef.current;
+      if (!current || !scrollContainer) {
+        rafId = null;
+        return;
+      }
+      const sr = scrollContainer.getBoundingClientRect();
+      const edge = 76;
+      let delta = 0;
+      if (current.y < sr.top + edge) {
+        delta = -Math.max(4, Math.round((sr.top + edge - current.y) / 6));
+      } else if (current.y > sr.bottom - edge) {
+        delta = Math.max(4, Math.round((current.y - (sr.bottom - edge)) / 6));
+      }
+      if (delta !== 0) {
+        scrollContainer.scrollTop += delta;
+        const hit = computeDropTarget(current.x, current.y, current.from);
+        if (
+          hit.targetZone !== current.targetZone ||
+          hit.targetBenchPlayerId !== current.targetBenchPlayerId ||
+          hit.overQuickDrop !== current.overQuickDrop
+        ) {
+          const next = { ...current, ...hit };
+          dragStateRef.current = next;
+          setDragState(next);
+        }
+      }
+      rafId = window.requestAnimationFrame(runAutoScroll);
+    };
+
+    rafId = window.requestAnimationFrame(runAutoScroll);
+
+    const preventTouchScroll = (e: TouchEvent) => {
+      if (dragStateRef.current) e.preventDefault();
+    };
 
     const handleMove = (e: PointerEvent) => {
       const current = dragStateRef.current;
       if (!current) return;
       e.preventDefault();
 
-      // Gentle auto-scroll when dragging near top or bottom of the modal scroll area
-      if (scrollContainer) {
-        const sr = scrollContainer.getBoundingClientRect();
-        const edge = 56;
-        if (e.clientY < sr.top + edge) {
-          scrollContainer.scrollTop -= Math.max(4, Math.round((sr.top + edge - e.clientY) / 4));
-        } else if (e.clientY > sr.bottom - edge) {
-          scrollContainer.scrollTop += Math.max(4, Math.round((e.clientY - (sr.bottom - edge)) / 4));
-        }
-      }
-
-      const { targetZone, targetBenchIdx } = computeDropTarget(e.clientX, e.clientY);
+      const hit = computeDropTarget(e.clientX, e.clientY, current.from);
       const next: DragState = {
         ...current,
         x: e.clientX,
         y: e.clientY,
-        targetZone,
-        targetBenchIdx,
+        ...hit,
       };
       dragStateRef.current = next;
       setDragState(next);
@@ -436,56 +538,85 @@ export function PreMatchLineupModal({
       setDragState(null);
       if (!current) return;
 
-      const { player, from, targetZone, targetBenchIdx } = current;
+      const { player, from, targetZone, targetBenchPlayerId } = current;
       const pid = player.id;
 
       if (from === 'bench' && targetZone === 'reserves') {
         setBenchIds((prev) => prev.filter((id) => id !== pid));
+        showToast(`Na rezerwę: ${shortPlayerName(player.n)}`);
         return;
       }
 
       if (from === 'reserves' && targetZone === 'bench') {
-        if (isPlayerUnavailable(player, isIntl)) return;
+        if (isPlayerUnavailable(player, isIntl)) {
+          showToast(`${shortPlayerName(player.n)} jest niedostępny`);
+          return;
+        }
+        const currentBench = benchIdsRef.current;
+        if (currentBench.includes(pid)) return;
+
+        if (currentBench.length < BENCH_MAX) {
+          setBenchIds((prev) => {
+            if (prev.includes(pid)) return prev;
+            const next = [...prev];
+            if (targetBenchPlayerId !== null) {
+              const targetIdx = next.indexOf(targetBenchPlayerId);
+              if (targetIdx >= 0) {
+                next.splice(targetIdx, 0, pid);
+                return next;
+              }
+            }
+            next.push(pid);
+            return next;
+          });
+          showToast(`Na ławkę: ${shortPlayerName(player.n)}`);
+          return;
+        }
+
+        // Bench full: swap with hovered row (or last bench player)
+        const replaceIdx =
+          targetBenchPlayerId !== null
+            ? Math.max(0, currentBench.indexOf(targetBenchPlayerId))
+            : currentBench.length - 1;
+        const displacedId = currentBench[replaceIdx];
+        const displacedName = displacedId !== undefined ? shortPlayerName(playerMapRef.current.get(displacedId)?.n || '') : '';
         setBenchIds((prev) => {
           if (prev.includes(pid)) return prev;
           const next = [...prev];
-          if (next.length < BENCH_MAX) {
-            const insertAt =
-              targetBenchIdx !== null
-                ? Math.max(0, Math.min(next.length, targetBenchIdx))
-                : next.length;
-            next.splice(insertAt, 0, pid);
-            return next;
-          }
-          // Bench full: swap with hovered row (or last bench player)
-          const replaceIdx =
-            targetBenchIdx !== null
-              ? Math.max(0, Math.min(next.length - 1, targetBenchIdx))
-              : next.length - 1;
-          next[replaceIdx] = pid;
+          const idx = targetBenchPlayerId !== null ? next.indexOf(targetBenchPlayerId) : next.length - 1;
+          const safeIdx = idx >= 0 ? idx : next.length - 1;
+          next[safeIdx] = pid;
           return next;
         });
+        showToast(
+          displacedName
+            ? `Zamiana: ${shortPlayerName(player.n)} ↔ ${displacedName}`
+            : `Na ławkę: ${shortPlayerName(player.n)}`
+        );
         return;
       }
 
-      if (from === 'bench' && targetZone === 'bench' && targetBenchIdx !== null) {
+      if (from === 'bench' && targetZone === 'bench' && targetBenchPlayerId !== null && targetBenchPlayerId !== pid) {
         setBenchIds((prev) => {
           const fromIdx = prev.indexOf(pid);
-          if (fromIdx < 0) return prev;
+          const toIdx = prev.indexOf(targetBenchPlayerId);
+          if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
           const next = [...prev];
           const [moved] = next.splice(fromIdx, 1);
-          const bounded = Math.max(0, Math.min(next.length, targetBenchIdx > fromIdx ? targetBenchIdx - 1 : targetBenchIdx));
-          next.splice(bounded, 0, moved);
+          next.splice(toIdx, 0, moved);
           return next;
         });
       }
     };
 
+    window.addEventListener('touchmove', preventTouchScroll, { passive: false });
     window.addEventListener('pointermove', handleMove, { passive: false });
     window.addEventListener('pointerup', handleUp);
     window.addEventListener('pointercancel', handleUp);
 
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('touchmove', preventTouchScroll);
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
@@ -499,14 +630,18 @@ export function PreMatchLineupModal({
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    const { targetZone, targetBenchIdx } = computeDropTarget(e.clientX, e.clientY);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some browsers reject capture on synthetic events
+    }
+    const hit = computeDropTarget(e.clientX, e.clientY, from);
     const initial: DragState = {
       player,
       from,
       x: e.clientX,
       y: e.clientY,
-      targetZone,
-      targetBenchIdx,
+      ...hit,
     };
     dragStateRef.current = initial;
     setDragState(initial);
@@ -734,11 +869,16 @@ export function PreMatchLineupModal({
   };
 
   const handleMoveBenchToReserves = (playerId: number) => {
+    const p = playerMap.get(playerId);
     setBenchIds((prev) => prev.filter((id) => id !== playerId));
+    if (p) showToast(`Na rezerwę: ${shortPlayerName(p.n)}`);
   };
 
   const handleMoveReserveToBench = (player: Player) => {
     if (isPlayerUnavailable(player, isIntl)) return;
+    const isFull = benchIdsRef.current.length >= BENCH_MAX;
+    const displacedId = isFull ? benchIdsRef.current[benchIdsRef.current.length - 1] : undefined;
+    const displaced = displacedId !== undefined ? playerMap.get(displacedId) : undefined;
     setBenchIds((prev) => {
       if (prev.includes(player.id)) return prev;
       if (prev.length < BENCH_MAX) return [...prev, player.id];
@@ -746,6 +886,11 @@ export function PreMatchLineupModal({
       next[next.length - 1] = player.id;
       return next;
     });
+    if (isFull && displaced) {
+      showToast(`Zamiana: ${shortPlayerName(player.n)} ↔ ${shortPlayerName(displaced.n)}`);
+    } else {
+      showToast(`Na ławkę: ${shortPlayerName(player.n)}`);
+    }
   };
 
   const handleConfirm = () => {
@@ -863,7 +1008,7 @@ export function PreMatchLineupModal({
     </div>
   );
 
-  const renderPlayerRow = (p: Player, section: 'bench' | 'reserves', benchIdx?: number) => {
+  const renderPlayerRow = (p: Player, section: 'bench' | 'reserves') => {
     const unavail = isPlayerUnavailable(p, isIntl);
     const effOvr = getEffectiveOvr(p);
     const pen = getDetailedPositionPenalty(p, selectedSlotPos);
@@ -872,18 +1017,19 @@ export function PreMatchLineupModal({
     const isBenchDropHighlight =
       section === 'bench' &&
       dragState &&
+      !dragState.overQuickDrop &&
       dragState.targetZone === 'bench' &&
-      dragState.targetBenchIdx === benchIdx &&
+      dragState.targetBenchPlayerId === p.id &&
       dragState.player.id !== p.id;
 
     return (
       <div
         key={p.id}
         ref={
-          section === 'bench' && typeof benchIdx === 'number'
+          section === 'bench'
             ? (el) => {
-                if (el) benchRowRefs.current.set(benchIdx, el);
-                else benchRowRefs.current.delete(benchIdx);
+                if (el) benchRowRefs.current.set(p.id, el);
+                else benchRowRefs.current.delete(p.id);
               }
             : undefined
         }
@@ -1004,17 +1150,17 @@ export function PreMatchLineupModal({
           </div>
         </button>
 
-        {/* Quick 1-tap button between bench & reserves */}
+        {/* Quick 1-tap button between bench & reserves (visible on mobile & desktop) */}
         {section === 'bench' ? (
           <button
             type="button"
             title="Przenieś na rezerwę"
             aria-label={`Przenieś ${p.n} na rezerwę`}
             onClick={() => handleMoveBenchToReserves(p.id)}
-            className="h-8 px-2 rounded-lg bg-white/6 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/50 text-[10px] font-bold text-[#9fb0c7] hover:text-amber-200 inline-flex items-center gap-0.5 shrink-0 transition-colors"
+            className="h-8 px-2 rounded-lg bg-amber-500/12 hover:bg-amber-500/25 border border-amber-400/35 text-[10.5px] font-bold text-amber-200 inline-flex items-center gap-0.5 shrink-0 transition-colors active:scale-95"
           >
             <ArrowDown size={11} />
-            <span className="hidden sm:inline">Rez</span>
+            <span>Rez</span>
           </button>
         ) : !unavail ? (
           <button
@@ -1022,10 +1168,10 @@ export function PreMatchLineupModal({
             title={activeBenchCount >= BENCH_MAX ? 'Zamień miejsce na ławce' : 'Daj na ławkę'}
             aria-label={`Daj ${p.n} na ławkę`}
             onClick={() => handleMoveReserveToBench(p)}
-            className="h-8 px-2 rounded-lg bg-sky-500/12 hover:bg-sky-500/25 border border-sky-400/35 text-[10px] font-bold text-sky-300 inline-flex items-center gap-0.5 shrink-0 transition-colors"
+            className="h-8 px-2 rounded-lg bg-sky-500/14 hover:bg-sky-500/28 border border-sky-400/40 text-[10.5px] font-bold text-sky-300 inline-flex items-center gap-0.5 shrink-0 transition-colors active:scale-95"
           >
             <ArrowUp size={11} />
-            <span className="hidden sm:inline">Ław</span>
+            <span>Ław</span>
           </button>
         ) : null}
       </div>
@@ -1061,6 +1207,52 @@ export function PreMatchLineupModal({
                 {getEffectiveOvr(dragState.player)}
               </span>
             </div>
+          </div>,
+          document.body
+        )
+      : null;
+
+  const quickDropBar =
+    dragState && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={quickDropRef}
+            className={`fixed left-1/2 -translate-x-1/2 z-[115] w-[calc(100%-2rem)] max-w-md rounded-2xl border-2 px-4 py-3.5 text-center font-bold text-xs sm:text-sm shadow-[0_12px_36px_rgba(0,0,0,0.75)] transition-all pointer-events-none flex items-center justify-center gap-2 ${
+              dragState.from === 'bench'
+                ? dragState.overQuickDrop
+                  ? 'bottom-24 bg-amber-400 text-[#0A0D12] border-amber-200 scale-[1.03]'
+                  : 'bottom-24 bg-[#1c180f]/95 text-amber-200 border-amber-400/80'
+                : dragState.overQuickDrop
+                  ? 'top-20 bg-[#A3E635] text-[#0A0D12] border-lime-200 scale-[1.03]'
+                  : 'top-20 bg-[#101c15]/95 text-[#d9f99d] border-[#A3E635]/80'
+            }`}
+          >
+            {dragState.from === 'bench' ? (
+              <>
+                <ArrowDown size={16} strokeWidth={2.6} />
+                <span>Upuść tutaj, aby przenieść na REZERWĘ</span>
+              </>
+            ) : (
+              <>
+                <ArrowUp size={16} strokeWidth={2.6} />
+                <span>
+                  {activeBenchCount >= BENCH_MAX
+                    ? 'Upuść tutaj, aby ZAMIENIĆ na ławce'
+                    : 'Upuść tutaj, aby dać na ŁAWKĘ'}
+                </span>
+              </>
+            )}
+          </div>,
+          document.body
+        )
+      : null;
+
+  const toastBanner =
+    moveToast && typeof document !== 'undefined'
+      ? createPortal(
+          <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-[116] px-4 py-2 rounded-full bg-[#0A0D12]/95 border border-[#A3E635]/60 text-[#f4f7f5] text-xs font-bold shadow-xl pointer-events-none flex items-center gap-1.5">
+            <Check size={14} className="text-[#A3E635]" strokeWidth={2.8} />
+            <span>{moveToast}</span>
           </div>,
           document.body
         )
@@ -1473,10 +1665,7 @@ export function PreMatchLineupModal({
                       : 'Brak zawodników na ławce. Przeciągnij kogoś z rezerwy poniżej.'}
                   </div>
                 ) : (
-                  benchPlayers.map((p) => {
-                    const realIdx = benchIds.indexOf(p.id);
-                    return renderPlayerRow(p, 'bench', realIdx >= 0 ? realIdx : undefined);
-                  })
+                  benchPlayers.map((p) => renderPlayerRow(p, 'bench'))
                 )}
               </div>
             </div>
@@ -1516,7 +1705,9 @@ export function PreMatchLineupModal({
           </div>
         </div>
       </BottomSheet>
+      {quickDropBar}
       {dragGhost}
+      {toastBanner}
     </>
   );
 }

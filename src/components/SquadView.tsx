@@ -210,17 +210,25 @@ export function SquadView({
   const [drag, setDrag] = useState<ActiveDrag | null>(null);
   const [dragCoord, setDragCoord] = useState<{ slot: number; x: number; y: number } | null>(null);
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
+  const [hoverBenchId, setHoverBenchId] = useState<number | null>(null);
+  const [hoverReserveId, setHoverReserveId] = useState<number | null>(null);
   const [presetSaveOpen, setPresetSaveOpen] = useState(false);
   const [presetNameInput, setPresetNameInput] = useState('');
   const [tacticNotice, setTacticNotice] = useState<string | null>(null);
 
   const pitchRef = useRef<HTMLDivElement | null>(null);
+  const benchZoneRef = useRef<HTMLDivElement | null>(null);
+  const reserveZoneRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<ActiveDrag | null>(null);
   dragRef.current = drag;
   const dragCoordRef = useRef<{ slot: number; x: number; y: number } | null>(null);
   dragCoordRef.current = dragCoord;
   const hoverSlotRef = useRef<number | null>(null);
   hoverSlotRef.current = hoverSlot;
+  const hoverBenchIdRef = useRef<number | null>(null);
+  hoverBenchIdRef.current = hoverBenchId;
+  const hoverReserveIdRef = useRef<number | null>(null);
+  hoverReserveIdRef.current = hoverReserveId;
   const justDraggedRef = useRef(false);
 
   const isNational = state.mode === 'national';
@@ -601,6 +609,45 @@ export function SquadView({
     return bestSlot;
   }, []);
 
+  const findCardPlayerIdAtPoint = useCallback(
+    (container: HTMLElement | null, attrName: string, dataKey: string, clientX: number, clientY: number): number | null => {
+      if (!container) return null;
+      const cr = container.getBoundingClientRect();
+      if (
+        clientX < cr.left - 16 ||
+        clientX > cr.right + 16 ||
+        clientY < cr.top - 16 ||
+        clientY > cr.bottom + 16
+      ) {
+        return null;
+      }
+      const nodes = container.querySelectorAll<HTMLElement>(`[${attrName}]`);
+      let bestId: number | null = null;
+      let bestDist = Infinity;
+      nodes.forEach((el) => {
+        const pid = Number(el.dataset[dataKey]);
+        if (!Number.isFinite(pid)) return;
+        const r = el.getBoundingClientRect();
+        if (
+          clientX >= r.left - 6 &&
+          clientX <= r.right + 6 &&
+          clientY >= r.top - 6 &&
+          clientY <= r.bottom + 6
+        ) {
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const d = Math.hypot(clientX - cx, clientY - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestId = pid;
+          }
+        }
+      });
+      return bestId;
+    },
+    []
+  );
+
   const beginDrag = useCallback(
     (
       clientX: number,
@@ -667,11 +714,26 @@ export function SquadView({
       if (d.y < topZone && window.scrollY > 0) {
         window.scrollBy(0, -Math.max(5, Math.round((topZone - d.y) * 0.28)));
         const slot = findSlotAtPoint(d.x, d.y);
+        const bId = slot === null ? findCardPlayerIdAtPoint(benchZoneRef.current, 'data-bench-player-id', 'benchPlayerId', d.x, d.y) : null;
+        const rId = slot === null && bId === null ? findCardPlayerIdAtPoint(reserveZoneRef.current, 'data-reserve-player-id', 'reservePlayerId', d.x, d.y) : null;
         hoverSlotRef.current = slot;
         setHoverSlot(slot);
+        hoverBenchIdRef.current = bId;
+        setHoverBenchId(bId);
+        hoverReserveIdRef.current = rId;
+        setHoverReserveId(rId);
         rafScroll = window.requestAnimationFrame(stepAutoScroll);
       } else if (d.y > botZone) {
         window.scrollBy(0, Math.max(4, Math.round((d.y - botZone) * 0.2)));
+        const slot = findSlotAtPoint(d.x, d.y);
+        const bId = slot === null ? findCardPlayerIdAtPoint(benchZoneRef.current, 'data-bench-player-id', 'benchPlayerId', d.x, d.y) : null;
+        const rId = slot === null && bId === null ? findCardPlayerIdAtPoint(reserveZoneRef.current, 'data-reserve-player-id', 'reservePlayerId', d.x, d.y) : null;
+        hoverSlotRef.current = slot;
+        setHoverSlot(slot);
+        hoverBenchIdRef.current = bId;
+        setHoverBenchId(bId);
+        hoverReserveIdRef.current = rId;
+        setHoverReserveId(rId);
         rafScroll = window.requestAnimationFrame(stepAutoScroll);
       }
     };
@@ -701,10 +763,20 @@ export function SquadView({
         setDragCoord(dc);
         hoverSlotRef.current = null;
         setHoverSlot(null);
+        hoverBenchIdRef.current = null;
+        setHoverBenchId(null);
+        hoverReserveIdRef.current = null;
+        setHoverReserveId(null);
       } else {
         const slot = findSlotAtPoint(clientX, clientY);
+        const bId = slot === null ? findCardPlayerIdAtPoint(benchZoneRef.current, 'data-bench-player-id', 'benchPlayerId', clientX, clientY) : null;
+        const rId = slot === null && bId === null ? findCardPlayerIdAtPoint(reserveZoneRef.current, 'data-reserve-player-id', 'reservePlayerId', clientX, clientY) : null;
         hoverSlotRef.current = slot;
         setHoverSlot(slot);
+        hoverBenchIdRef.current = bId;
+        setHoverBenchId(bId);
+        hoverReserveIdRef.current = rId;
+        setHoverReserveId(rId);
       }
 
       if (moved && !rafScroll && (clientY < 90 || clientY > window.innerHeight - 60)) {
@@ -717,6 +789,8 @@ export function SquadView({
       const d = dragRef.current;
       const dc = dragCoordRef.current;
       const dropSlot = hoverSlotRef.current;
+      const dropBenchId = hoverBenchIdRef.current;
+      const dropReserveId = hoverReserveIdRef.current;
       if (d && d.moved) {
         justDraggedRef.current = true;
         window.setTimeout(() => {
@@ -752,14 +826,78 @@ export function SquadView({
           } else if (d.source === 'bench' || d.source === 'reserve') {
             assignPlayerToSlot(d.playerId, dropSlot);
           }
+        } else if (dropBenchId !== null && dropBenchId !== d.playerId) {
+          if (d.source === 'pitch' && d.sourceSlot !== undefined) {
+            const bp = squad.find((p) => p.id === dropBenchId);
+            if (bp && !bp.inj && !bp.susp && !bp.loanBackTo) {
+              assignPlayerToSlot(dropBenchId, d.sourceSlot);
+            }
+          } else if (d.source === 'bench') {
+            // Reorder players on the bench
+            const nextBench = [...benchIds];
+            const fromIdx = nextBench.indexOf(d.playerId);
+            const toIdx = nextBench.indexOf(dropBenchId);
+            if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+              const [movedPlayer] = nextBench.splice(fromIdx, 1);
+              nextBench.splice(toIdx, 0, movedPlayer);
+              onChange({ ...state, bench: nextBench });
+            }
+          } else if (d.source === 'reserve') {
+            // Swap reserve player directly into the dropped bench card slot
+            const rp = squad.find((p) => p.id === d.playerId);
+            if (rp && !rp.inj && !rp.susp && !rp.loanBackTo) {
+              const nextBench = [...benchIds];
+              const toIdx = nextBench.indexOf(dropBenchId);
+              if (toIdx >= 0) {
+                nextBench[toIdx] = d.playerId;
+                onChange({ ...state, bench: nextBench });
+                const oldP = squad.find((p) => p.id === dropBenchId);
+                showTacticNotice(
+                  oldP
+                    ? `Zamiana: ${shortPlayerName(rp.n)} ↔ ${shortPlayerName(oldP.n)}`
+                    : `Na ławkę: ${shortPlayerName(rp.n)}`
+                );
+              }
+            }
+          }
+        } else if (dropReserveId !== null && dropReserveId !== d.playerId) {
+          if (d.source === 'pitch' && d.sourceSlot !== undefined) {
+            const rp = squad.find((p) => p.id === dropReserveId);
+            if (rp && !rp.inj && !rp.susp && !rp.loanBackTo) {
+              assignPlayerToSlot(dropReserveId, d.sourceSlot);
+            }
+          } else if (d.source === 'bench') {
+            // Swap bench player directly with the dropped reserve player
+            const rp = squad.find((p) => p.id === dropReserveId);
+            const bp = squad.find((p) => p.id === d.playerId);
+            if (rp && !rp.inj && !rp.susp && !rp.loanBackTo) {
+              const nextBench = [...benchIds];
+              const fromIdx = nextBench.indexOf(d.playerId);
+              if (fromIdx >= 0) {
+                nextBench[fromIdx] = dropReserveId;
+                onChange({ ...state, bench: nextBench });
+                showTacticNotice(
+                  bp
+                    ? `Zamiana: ${shortPlayerName(rp.n)} ↔ ${shortPlayerName(bp.n)}`
+                    : `Na ławkę: ${shortPlayerName(rp.n)}`
+                );
+              }
+            } else {
+              showTacticNotice('Nie można przenieść niedostępnego zawodnika na ławkę.');
+            }
+          }
         }
       }
       dragRef.current = null;
       dragCoordRef.current = null;
       hoverSlotRef.current = null;
+      hoverBenchIdRef.current = null;
+      hoverReserveIdRef.current = null;
       setDrag(null);
       setDragCoord(null);
       setHoverSlot(null);
+      setHoverBenchId(null);
+      setHoverReserveId(null);
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -795,10 +933,13 @@ export function SquadView({
   }, [
     Boolean(drag),
     findSlotAtPoint,
+    findCardPlayerIdAtPoint,
     assignPlayerToSlot,
     isFreeform,
     activeCustomCoords,
     showTacticNotice,
+    squad,
+    benchIds,
     state,
     onChange,
   ]);
@@ -1288,7 +1429,7 @@ export function SquadView({
                   ? drag.sourceSlot === 0
                     ? 'Bramkarz musi zostać w bramce'
                     : `Przesuwaj swobodnie · ${detectRoleFromCoords(dragCoord?.x ?? 50, dragCoord?.y ?? 50, false).label}`
-                  : 'Upuść na pozycję na boisku, aby zamienić'}
+                  : 'Upuść na boisko, ławkę lub rezerwę, aby zamienić'}
               </span>
             </div>
           )}
@@ -1583,13 +1724,20 @@ export function SquadView({
             Brak zawodników na ławce rezerwowych.
           </p>
         ) : (
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <div ref={benchZoneRef} className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {benchGridPlayers.map((p) => {
               const isDraggingCard = drag?.moved && drag.playerId === p.id;
+              const isDropTarget = Boolean(drag?.moved && hoverBenchId === p.id && drag.playerId !== p.id);
               const disabledDrop = Boolean(p.inj || p.susp);
 
               return (
-                <div key={p.id} className="relative flex flex-col items-center">
+                <div
+                  key={p.id}
+                  data-bench-player-id={p.id}
+                  className={`relative flex flex-col items-center rounded-xl transition-all ${
+                    isDropTarget ? 'ring-2 ring-[#A3E635] bg-[#A3E635]/15 scale-[1.04]' : ''
+                  }`}
+                >
                   <MiniPitchCard
                     player={p}
                     clubId={state.club}
@@ -1633,13 +1781,20 @@ export function SquadView({
                 {overflowReservePlayers.length}
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+            <div ref={reserveZoneRef} className="grid grid-cols-5 gap-1.5 sm:gap-2">
               {overflowReservePlayers.map((p) => {
                 const isDraggingCard = drag?.moved && drag.playerId === p.id;
+                const isDropTarget = Boolean(drag?.moved && hoverReserveId === p.id && drag.playerId !== p.id);
                 const disabledDrop = Boolean(p.inj || p.susp);
 
                 return (
-                  <div key={p.id} className="relative flex flex-col items-center">
+                  <div
+                    key={p.id}
+                    data-reserve-player-id={p.id}
+                    className={`relative flex flex-col items-center rounded-xl transition-all ${
+                      isDropTarget ? 'ring-2 ring-amber-400 bg-amber-400/15 scale-[1.04]' : ''
+                    }`}
+                  >
                     <MiniPitchCard
                       player={p}
                       clubId={state.club}
